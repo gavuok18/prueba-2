@@ -1,0 +1,1412 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contador de Monedas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=VT323&display=swap">
+<style>
+/* Layout: banco de trabajo. Visor 3D grande a la izquierda, tablero de control (LCD + simulación) a la derecha; abajo piezas, conexiones, uso y cortes. */
+:root {
+  --bg: #edf0ed;
+  --surface: #ffffff;
+  --surface-2: #f5f7f5;
+  --ink: #17201c;
+  --muted: #5a6661;
+  --line: #d2d9d4;
+  --accent: #1c5bbd;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3ecfa;
+  --wood: #b98146;
+  --stage-a: #f7f8f6;
+  --stage-b: #dfe5e0;
+  --ok: #2f7d4a;
+  --warn: #a8660b;
+  --lcd-bg: #a3bd34;
+  --lcd-cell: rgba(20, 40, 0, 0.07);
+  --lcd-ink: #1b2805;
+  --w-red: #d23f3f;
+  --w-orange: #db7f16;
+  --w-blue: #2e6fd8;
+  --w-green: #23925a;
+  --w-yellow: #c08f00;
+  --w-purple: #8a4fd1;
+  --w-grey: #7f8890;
+  --font-display: "Chakra Petch", "Bahnschrift", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-lcd: "VT323", "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101513; --surface: #171e1b; --surface-2: #1c2421; --ink: #e5ebe7; --muted: #97a39d; --line: #2a3430;
+    --accent: #77a4f2; --accent-ink: #0b1424; --accent-soft: #1b2944; --wood: #d4a165;
+    --stage-a: #1a221f; --stage-b: #0d1210; --ok: #6cc58c; --warn: #e3a64b;
+    --w-red: #ef6a6a; --w-orange: #f0a04a; --w-blue: #6d9ef0; --w-green: #4fc283; --w-yellow: #e8c13c; --w-purple: #b58cf0; --w-grey: #a3abb2;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101513; --surface: #171e1b; --surface-2: #1c2421; --ink: #e5ebe7; --muted: #97a39d; --line: #2a3430;
+  --accent: #77a4f2; --accent-ink: #0b1424; --accent-soft: #1b2944; --wood: #d4a165;
+  --stage-a: #1a221f; --stage-b: #0d1210; --ok: #6cc58c; --warn: #e3a64b;
+  --w-red: #ef6a6a; --w-orange: #f0a04a; --w-blue: #6d9ef0; --w-green: #4fc283; --w-yellow: #e8c13c; --w-purple: #b58cf0; --w-grey: #a3abb2;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: 1.55rem; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+code, kbd { font-family: var(--font-mono); font-size: 0.88em; }
+kbd { background: var(--surface-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- encabezado ---------- */
+.top { padding-block: 28px 18px; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.top h1 { font-size: clamp(2rem, 4.6vw, 3.1rem); font-weight: 700; letter-spacing: -0.01em; margin-top: 4px; }
+.top h1 span { color: var(--wood); }
+.lead { max-width: 52ch; color: var(--muted); }
+.coins-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.coin-chip { font-family: var(--font-mono); font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-variant-numeric: tabular-nums; }
+
+/* ---------- escenario ---------- */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+.viewer {
+  position: relative; height: clamp(440px, 70vh, 740px); border-radius: 16px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 20%, var(--stage-a), var(--stage-b));
+  border: 1px solid var(--line); touch-action: none;
+}
+.viewer canvas { display: block; width: 100%; height: 100%; }
+.viewer-status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--font-mono); font-size: 14px; padding: 24px; text-align: center; }
+.tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tag {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 12px; font-weight: 500; pointer-events: auto; cursor: default; will-change: transform;
+}
+.tag b {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.tag span { background: var(--surface); border: 1px solid var(--line); padding: 2px 7px; border-radius: 6px; color: var(--ink); }
+.tag.hidden { display: none; }
+.viewer-tools { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.viewer-tools > * { pointer-events: auto; }
+.hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); font-family: var(--font-mono); pointer-events: none; }
+
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button, .seg label {
+  font: 500 13px var(--font-body); color: var(--ink); background: transparent; border: 0; border-radius: 7px;
+  padding: 5px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+}
+.seg button:hover, .seg label:hover { background: var(--surface-2); }
+.seg button[aria-pressed="true"], .seg input:checked + span { background: var(--accent); color: var(--accent-ink); }
+.seg label { padding: 0; }
+.seg label span { padding: 5px 10px; border-radius: 7px; font-variant-numeric: tabular-nums; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:focus-visible) span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- tablero ---------- */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 16px; }
+.lcd-frame { background: #121512; border-radius: 10px; padding: 12px; box-shadow: inset 0 0 0 3px #2a6b31; }
+.lcd {
+  background: var(--lcd-bg); color: var(--lcd-ink); border-radius: 4px; padding: 8px 10px;
+  font-family: var(--font-lcd); font-size: 27px; line-height: 1.05; white-space: pre; overflow: hidden;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.25);
+}
+.lcd span { display: block; }
+.status { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-top: 8px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--line); margin-right: 6px; vertical-align: 0; }
+.dot.on { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+.group { display: grid; gap: 8px; }
+.group-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn {
+  font: 600 14px var(--font-body); border-radius: 10px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--accent-ink);
+}
+.btn:hover { filter: brightness(1.07); }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+select {
+  font: 500 14px var(--font-body); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px; font-variant-numeric: tabular-nums;
+}
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+.small { font-size: 13px; color: var(--muted); }
+
+/* ---------- secciones ---------- */
+section.block { margin-top: 44px; display: grid; gap: 16px; }
+.section-head { display: grid; gap: 6px; }
+.section-head p { color: var(--muted); max-width: 70ch; }
+.parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.parts li {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px 10px; align-items: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+}
+.parts li b.n { grid-row: span 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 500 12px var(--font-mono); }
+.parts li strong { font-family: var(--font-display); font-weight: 600; font-size: 15px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.parts li p { font-size: 14px; color: var(--muted); grid-column: 2; }
+.pill { font: 500 11px var(--font-mono); letter-spacing: 0.03em; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; }
+.pill.have { color: var(--ok); }
+.pill.make { color: var(--wood); }
+.pill.get { color: var(--warn); }
+
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; overflow-x: auto; }
+.diagram svg { display: block; min-width: 820px; width: 100%; height: auto; }
+.blk { fill: var(--surface-2); stroke: var(--ink); stroke-width: 1.5; }
+.blk-ard { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.blk-opt { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.t-title { fill: var(--ink); font: 600 15px var(--font-display); }
+.t-sub { fill: var(--muted); font: 400 12px var(--font-body); }
+.t-pin { fill: var(--ink); font: 500 12px var(--font-mono); }
+.t-net { fill: var(--ink); font: 600 12px var(--font-mono); }
+.pin { fill: var(--ink); }
+.w { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.w-dash { stroke-dasharray: 7 5; }
+.gnd { stroke: var(--ink); stroke-width: 2; fill: none; }
+.w-red { stroke: var(--w-red); } .w-ink { stroke: var(--ink); } .w-orange { stroke: var(--w-orange); }
+.w-blue { stroke: var(--w-blue); } .w-green { stroke: var(--w-green); } .w-yellow { stroke: var(--w-yellow); }
+.w-purple { stroke: var(--w-purple); } .w-grey { stroke: var(--w-grey); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.card ol, .card ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.warns { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.warns li { padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); font-size: 14px; }
+.foot { margin-top: 40px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .viewer { height: clamp(380px, 62vh, 560px); }
+}
+@media (max-width: 600px) {
+  .tag span { display: none; }
+  .tag:hover span, .tag:focus span { display: inline; }
+  .lcd { font-size: 23px; }
+  .hint { display: none; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Arduino UNO · hopper · LCD 16×2 · botón arcade</div>
+      <h1>Contador de <span>monedas</span></h1>
+    </div>
+    <div style="display:grid; gap:10px">
+      <p class="lead">Cuenta y entrega monedas de $100, $200, $500 y $1.000. Gira la maqueta, ábrela y simula cómo cuenta una tanda o cómo entrega $20.000.</p>
+      <div class="coins-row" aria-label="Monedas que maneja">
+        <span class="coin-chip">$100</span><span class="coin-chip">$200</span><span class="coin-chip">$500</span><span class="coin-chip">$1.000</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="stage" aria-label="Maqueta 3D">
+    <div class="viewer" id="viewer">
+      <div class="viewer-status" id="viewer-status">Cargando la maqueta 3D…</div>
+      <div class="tags" id="tags"></div>
+      <div class="viewer-tools">
+        <div class="seg" role="group" aria-label="Vista de cámara" id="views">
+          <button type="button" data-view="tres" aria-pressed="true">3/4</button>
+          <button type="button" data-view="frente" aria-pressed="false">Frente</button>
+          <button type="button" data-view="izq" aria-pressed="false">Izquierda</button>
+          <button type="button" data-view="der" aria-pressed="false">Derecha</button>
+          <button type="button" data-view="atras" aria-pressed="false">Atrás</button>
+          <button type="button" data-view="arriba" aria-pressed="false">Arriba</button>
+        </div>
+      </div>
+      <div class="hint">Arrastra para girar · rueda o pellizco para acercar</div>
+    </div>
+
+    <aside class="panel" aria-label="Tablero de simulación">
+      <div>
+        <div class="lcd-frame">
+          <div class="lcd" id="lcd" aria-live="polite"><span id="lcd1">1.Contar monedas</span><span id="lcd2">Clic=sig Sost=OK</span></div>
+        </div>
+        <div class="status">
+          <span><i class="dot" id="motor-dot"></i><span id="motor-txt">Motor apagado</span></span>
+          <span id="count-txt">Sensor: 0 monedas</span>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">Tipo de moneda</div>
+        <div class="seg" role="radiogroup" aria-label="Tipo de moneda">
+          <label><input type="radio" name="den" id="den-100" value="100"><span>$100</span></label>
+          <label><input type="radio" name="den" id="den-200" value="200"><span>$200</span></label>
+          <label><input type="radio" name="den" id="den-500" value="500" checked><span>$500</span></label>
+          <label><input type="radio" name="den" id="den-1000" value="1000"><span>$1.000</span></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">Simular</div>
+        <button type="button" class="btn" id="btn-contar">Contar una tanda</button>
+        <div class="row">
+          <select id="monto" aria-label="Monto a entregar">
+            <option value="5000">$5.000</option>
+            <option value="10000">$10.000</option>
+            <option value="20000" selected>$20.000</option>
+            <option value="50000">$50.000</option>
+          </select>
+          <button type="button" class="btn ghost" id="btn-entregar">Entregar</button>
+        </div>
+        <p class="small" id="sim-note">Con $500, $20.000 son 40 monedas.</p>
+      </div>
+
+      <div class="group">
+        <div class="group-label">Gabinete</div>
+        <div class="seg" role="group" aria-label="Cómo ver el gabinete" id="modes">
+          <button type="button" data-mode="corte" aria-pressed="true">Corte</button>
+          <button type="button" data-mode="cerrado" aria-pressed="false">Cerrado</button>
+          <button type="button" data-mode="rayos" aria-pressed="false">Transparente</button>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="chk-tags" checked> Números</label>
+          <label class="check"><input type="checkbox" id="chk-cajon"> Abrir cajón</label>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="block" id="piezas">
+    <div class="section-head">
+      <h2>Piezas</h2>
+      <p>Los números son los mismos de la maqueta. Casi todo ya lo tienes en la mesa; lo de madera y la rampa se hacen.</p>
+    </div>
+    <ol class="parts">
+      <li><b class="n">1</b><strong>Tolva <span class="pill make">por hacer</span></strong><p>Embudo por donde se echan las monedas. Puede ser de acrílico, lámina o un embudo plástico grande cortado.</p></li>
+      <li><b class="n">2</b><strong>Hopper <span class="pill have">ya lo tienes</span></strong><p>Su disco gira y saca las monedas de una en una. Va inclinado unos 35° sobre dos soportes.</p></li>
+      <li><b class="n">3</b><strong>Sensor de monedas <span class="pill have">viene en el hopper</span></strong><p>La tarjeta verde junto a la salida. Da un pulso por cada moneda que sale; va al pin D2.</p></li>
+      <li><b class="n">4</b><strong>Rampa de salida <span class="pill make">por hacer</span></strong><p>Canal en U de aluminio o PVC que lleva las monedas al cajón.</p></li>
+      <li><b class="n">5</b><strong>Cajón <span class="pill make">por hacer</span></strong><p>Recibe las monedas contadas o entregadas. Sale por el frente.</p></li>
+      <li><b class="n">6</b><strong>Pantalla LCD 16×2 <span class="pill have">ya la tienes</span></strong><p>Con módulo I2C: solo 4 cables (GND, VCC, SDA, SCL).</p></li>
+      <li><b class="n">7</b><strong>Botón arcade <span class="pill have">ya lo tienes</span></strong><p>Clic corto = siguiente. Mantener 1 s = aceptar. Con el motor andando, tocarlo = parar.</p></li>
+      <li><b class="n">8</b><strong>Arduino UNO <span class="pill have">ya lo tienes</span></strong><p>Va en una placa de madera junto a la puerta lateral, con el USB pegado al hueco de atrás para programarlo sin abrir.</p></li>
+      <li><b class="n">9</b><strong>Relé 1 canal <span class="pill have">ya lo tienes</span></strong><p>Prende y apaga el motor del hopper. Pin IN al D7.</p></li>
+      <li><b class="n">10</b><strong>Convertidor DC-DC <span class="pill have">ya lo tienes</span></strong><p>Baja los 12 V de la fuente a 7,5 V para el pin VIN del Arduino. Se ajusta antes de conectarlo.</p></li>
+      <li><b class="n">11</b><strong>Protoboard <span class="pill have">ya la tienes</span></strong><p>Para repartir 5 V y GND. Cuando todo funcione, se puede cambiar por una placa soldada.</p></li>
+      <li><b class="n">12</b><strong>Fuente 12 V <span class="pill get">por conseguir</span></strong><p>Del voltaje que diga la etiqueta del motor del hopper (12 o 24 V) y de 2 A o más.</p></li>
+      <li><b class="n">13</b><strong>Cable USB <span class="pill have">ya lo tienes</span></strong><p>Al computador: para programar y para pedir montos desde el Monitor Serie.</p></li>
+    </ol>
+  </section>
+
+  <section class="block" id="conexiones">
+    <div class="section-head">
+      <h2>Conexiones</h2>
+      <p>Todas las tierras (⏚ GND) van unidas: fuente, convertidor, Arduino, relé, sensor y botón. Sin esa unión el Arduino no ve los pulsos del sensor.</p>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 1160 640" role="img" aria-labelledby="dg-title">
+        <title id="dg-title">Diagrama de conexiones del contador de monedas</title>
+        <defs>
+          <g id="gnd"><path class="gnd" d="M0 0 V10 M-10 10 H10 M-6 14 H6 M-2 18 H2"/></g>
+        </defs>
+
+        <!-- cables (debajo de los bloques) -->
+        <path class="w w-red" d="M75 130 V200"/>
+        <path class="w w-ink" d="M165 130 V200"/>
+        <path class="w w-orange" d="M210 230 H330 V110 H420"/>
+        <path class="w w-ink" d="M210 300 H250"/><use href="#gnd" x="250" y="300"/>
+        <path class="w w-red" d="M210 60 H240 V20 H1040 V350 H1000"/>
+        <path class="w w-ink" d="M420 150 H380"/><use href="#gnd" x="380" y="150"/>
+        <path class="w w-red" d="M420 190 H385"/><text class="t-net" x="378" y="194" text-anchor="end">5V</text>
+        <path class="w w-blue" d="M210 525 H330 V470 H420"/>
+        <path class="w w-green" d="M210 550 H350 V510 H420"/>
+        <path class="w w-red" d="M210 500 H250"/><text class="t-net" x="256" y="504">5V</text>
+        <path class="w w-ink" d="M210 475 H285"/><use href="#gnd" x="285" y="475"/>
+        <path class="w w-purple" d="M610 100 H700 V70 H800"/>
+        <path class="w w-ink" d="M800 100 H760"/><use href="#gnd" x="760" y="100"/>
+        <path class="w w-red w-dash" d="M800 130 H745"/><text class="t-net" x="738" y="134" text-anchor="end">5V o 12V *</text>
+        <path class="w w-grey" d="M610 225 H700 V215 H800"/>
+        <path class="w w-ink" d="M800 245 H760"/><use href="#gnd" x="760" y="245"/>
+        <path class="w w-yellow" d="M610 380 H700 V350 H800"/>
+        <path class="w w-red" d="M800 390 H762"/><text class="t-net" x="756" y="394" text-anchor="end">5V</text>
+        <path class="w w-ink" d="M800 430 H770"/><use href="#gnd" x="770" y="430"/>
+        <path class="w w-red" d="M1000 400 H1080 V442"/>
+        <path class="w w-ink" d="M1080 498 V530"/><use href="#gnd" x="1080" y="530"/>
+        <path class="w w-ink" d="M1080 415 H1132 V448 M1132 492 V520 H1080"/>
+        <path class="w w-grey w-dash" d="M610 530 H700 V525 H800"/>
+        <path class="w w-ink w-dash" d="M800 552 H770"/><use href="#gnd" x="770" y="552"/>
+
+        <!-- fuente -->
+        <rect class="blk" x="30" y="40" width="180" height="90" rx="8"/>
+        <text class="t-title" x="120" y="72" text-anchor="middle">FUENTE 12 V</text>
+        <text class="t-sub" x="120" y="90" text-anchor="middle">(según el motor)</text>
+        <text class="t-pin" x="75" y="122" text-anchor="middle">+</text>
+        <text class="t-pin" x="165" y="122" text-anchor="middle">GND</text>
+        <text class="t-pin" x="200" y="64" text-anchor="end">+</text>
+        <circle class="pin" cx="75" cy="130" r="4"/><circle class="pin" cx="165" cy="130" r="4"/><circle class="pin" cx="210" cy="60" r="4"/>
+
+        <!-- convertidor -->
+        <rect class="blk" x="30" y="200" width="180" height="120" rx="8"/>
+        <text class="t-pin" x="75" y="218" text-anchor="middle">IN+</text>
+        <text class="t-pin" x="165" y="218" text-anchor="middle">IN−</text>
+        <text class="t-pin" x="202" y="234" text-anchor="end">OUT+</text>
+        <text class="t-pin" x="202" y="304" text-anchor="end">OUT−</text>
+        <text class="t-title" x="105" y="258" text-anchor="middle">CONVERTIDOR</text>
+        <text class="t-sub" x="105" y="277" text-anchor="middle">ajustar a 7,5 V</text>
+        <circle class="pin" cx="75" cy="200" r="4"/><circle class="pin" cx="165" cy="200" r="4"/>
+        <circle class="pin" cx="210" cy="230" r="4"/><circle class="pin" cx="210" cy="300" r="4"/>
+
+        <!-- LCD -->
+        <rect class="blk" x="30" y="400" width="180" height="170" rx="8"/>
+        <text class="t-title" x="100" y="432" text-anchor="middle">PANTALLA LCD</text>
+        <text class="t-sub" x="100" y="450" text-anchor="middle">16×2 con I2C</text>
+        <text class="t-pin" x="200" y="479" text-anchor="end">GND</text>
+        <text class="t-pin" x="200" y="504" text-anchor="end">VCC</text>
+        <text class="t-pin" x="200" y="529" text-anchor="end">SDA</text>
+        <text class="t-pin" x="200" y="554" text-anchor="end">SCL</text>
+        <circle class="pin" cx="210" cy="475" r="4"/><circle class="pin" cx="210" cy="500" r="4"/>
+        <circle class="pin" cx="210" cy="525" r="4"/><circle class="pin" cx="210" cy="550" r="4"/>
+
+        <!-- Arduino -->
+        <rect class="blk-ard" x="420" y="60" width="190" height="520" rx="12"/>
+        <text class="t-title" x="515" y="315" text-anchor="middle">ARDUINO UNO</text>
+        <text class="t-sub" x="515" y="335" text-anchor="middle">USB al computador</text>
+        <text class="t-pin" x="430" y="114">VIN</text>
+        <text class="t-pin" x="430" y="154">GND</text>
+        <text class="t-pin" x="430" y="194">5V</text>
+        <text class="t-pin" x="430" y="474">A4 (SDA)</text>
+        <text class="t-pin" x="430" y="514">A5 (SCL)</text>
+        <text class="t-pin" x="600" y="104" text-anchor="end">D2</text>
+        <text class="t-pin" x="600" y="229" text-anchor="end">D4</text>
+        <text class="t-pin" x="600" y="384" text-anchor="end">D7</text>
+        <text class="t-pin" x="600" y="534" text-anchor="end">D8</text>
+        <circle class="pin" cx="420" cy="110" r="4"/><circle class="pin" cx="420" cy="150" r="4"/><circle class="pin" cx="420" cy="190" r="4"/>
+        <circle class="pin" cx="420" cy="470" r="4"/><circle class="pin" cx="420" cy="510" r="4"/>
+        <circle class="pin" cx="610" cy="100" r="4"/><circle class="pin" cx="610" cy="225" r="4"/>
+        <circle class="pin" cx="610" cy="380" r="4"/><circle class="pin" cx="610" cy="530" r="4"/>
+
+        <!-- sensor -->
+        <rect class="blk" x="800" y="40" width="200" height="110" rx="8"/>
+        <text class="t-pin" x="810" y="74">SEÑAL</text>
+        <text class="t-pin" x="810" y="104">GND</text>
+        <text class="t-pin" x="810" y="134">V+</text>
+        <text class="t-title" x="935" y="80" text-anchor="middle">SENSOR</text>
+        <text class="t-sub" x="935" y="98" text-anchor="middle">de monedas</text>
+        <text class="t-sub" x="935" y="115" text-anchor="middle">(del hopper)</text>
+        <circle class="pin" cx="800" cy="70" r="4"/><circle class="pin" cx="800" cy="100" r="4"/><circle class="pin" cx="800" cy="130" r="4"/>
+
+        <!-- boton -->
+        <rect class="blk" x="800" y="190" width="200" height="80" rx="8"/>
+        <text class="t-pin" x="810" y="219">NO</text>
+        <text class="t-pin" x="810" y="249">COM</text>
+        <text class="t-title" x="935" y="226" text-anchor="middle">BOTÓN</text>
+        <text class="t-sub" x="935" y="244" text-anchor="middle">arcade</text>
+        <circle class="pin" cx="800" cy="215" r="4"/><circle class="pin" cx="800" cy="245" r="4"/>
+
+        <!-- rele -->
+        <rect class="blk" x="800" y="320" width="200" height="140" rx="8"/>
+        <text class="t-pin" x="810" y="354">IN</text>
+        <text class="t-pin" x="810" y="394">VCC</text>
+        <text class="t-pin" x="810" y="434">GND</text>
+        <text class="t-pin" x="990" y="354" text-anchor="end">COM</text>
+        <text class="t-pin" x="990" y="404" text-anchor="end">NO</text>
+        <text class="t-pin" x="990" y="444" text-anchor="end">NC</text>
+        <text class="t-title" x="900" y="383" text-anchor="middle">RELÉ</text>
+        <text class="t-sub" x="900" y="401" text-anchor="middle">5 V · 1 canal</text>
+        <circle class="pin" cx="800" cy="350" r="4"/><circle class="pin" cx="800" cy="390" r="4"/><circle class="pin" cx="800" cy="430" r="4"/>
+        <circle class="pin" cx="1000" cy="350" r="4"/><circle class="pin" cx="1000" cy="400" r="4"/><circle class="pin" cx="1000" cy="440" r="4" opacity="0.4"/>
+
+        <!-- motor + diodo -->
+        <circle class="blk" cx="1080" cy="470" r="28"/>
+        <text class="t-title" x="1080" y="476" text-anchor="middle">M</text>
+        <text class="t-pin" x="1046" y="452" text-anchor="end">+</text>
+        <text class="t-sub" x="1046" y="496" text-anchor="end">motor</text>
+        <text class="t-sub" x="1046" y="512" text-anchor="end">hopper</text>
+        <path class="w w-ink" d="M1120 452 H1144 M1132 448 V452 M1124 492 L1132 452 L1140 492 Z" style="fill: var(--ink); stroke-width: 2"/>
+        <text class="t-sub" x="1132" y="574" text-anchor="middle">diodo</text>
+        <text class="t-pin" x="1132" y="590" text-anchor="middle">1N4007</text>
+
+        <!-- buzzer opcional -->
+        <rect class="blk-opt" x="800" y="500" width="200" height="72" rx="8"/>
+        <text class="t-pin" x="810" y="529">+</text>
+        <text class="t-pin" x="810" y="556">−</text>
+        <text class="t-title" x="925" y="534" text-anchor="middle">BUZZER</text>
+        <text class="t-sub" x="925" y="552" text-anchor="middle">opcional</text>
+        <circle class="pin" cx="800" cy="525" r="4"/><circle class="pin" cx="800" cy="552" r="4"/>
+      </svg>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--w-red)"></i>+12 V y 5 V</span>
+      <span><i style="background:var(--ink)"></i>GND</span>
+      <span><i style="background:var(--w-orange)"></i>7,5 V al VIN</span>
+      <span><i style="background:var(--w-blue)"></i>SDA</span>
+      <span><i style="background:var(--w-green)"></i>SCL</span>
+      <span><i style="background:var(--w-purple)"></i>Pulsos del sensor</span>
+      <span><i style="background:var(--w-yellow)"></i>Orden al relé</span>
+      <span><i style="background:var(--w-grey)"></i>Botón</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Pieza</th><th>Pin de la pieza</th><th>Se conecta a</th></tr></thead>
+        <tbody>
+          <tr><td>Pantalla LCD I2C</td><td><code>GND · VCC · SDA · SCL</code></td><td><code>GND · 5V · A4 · A5</code> del Arduino</td></tr>
+          <tr><td>Relé (lado Arduino)</td><td><code>VCC · GND · IN</code></td><td><code>5V · GND · D7</code></td></tr>
+          <tr><td>Relé (lado motor)</td><td><code>COM · NO</code></td><td><code>+</code> de la fuente · <code>+</code> del motor</td></tr>
+          <tr><td>Motor del hopper</td><td><code>−</code></td><td><code>GND</code> de la fuente</td></tr>
+          <tr><td>Sensor del hopper</td><td><code>SEÑAL · GND</code></td><td><code>D2 · GND</code></td></tr>
+          <tr><td>Botón arcade</td><td>las dos patas del pulsador (<code>NO</code> y <code>COM</code>)</td><td><code>D4 · GND</code></td></tr>
+          <tr><td>Convertidor (entrada)</td><td><code>IN+ · IN−</code></td><td><code>+ · GND</code> de la fuente</td></tr>
+          <tr><td>Convertidor (salida, 7,5 V)</td><td><code>OUT+ · OUT−</code></td><td><code>VIN · GND</code></td></tr>
+          <tr><td>Opcional: botones Subir / Bajar</td><td>cada uno a GND</td><td><code>D5 · D6</code></td></tr>
+          <tr><td>Opcional: buzzer</td><td><code>+ · −</code></td><td><code>D8 · GND</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="warns">
+      <li><strong>Mira la etiqueta del motor del hopper</strong> antes de comprar la fuente: si dice 24 V, la fuente es de 24 V. El convertidor igual baja a 7,5 V para el Arduino.</li>
+      <li><strong>Ajusta el convertidor antes de conectarlo al Arduino.</strong> Conecta solo la fuente, gira el tornillito azul hasta que el display marque 7,5 y después sí conectas VIN.</li>
+      <li><strong>* Sensor:</strong> se alimenta con lo que pida el hopper. Si su señal sale con más de 5 V, pon un divisor (10 kΩ de la señal a D2 y 4,7 kΩ de D2 a GND) y cambia <code>SENSOR_PULLUP</code> a 0.</li>
+      <li><strong>Diodo 1N4007 en el motor</strong> (raya hacia el +). Evita chispas en el relé y que el Arduino se reinicie cuando el motor arranca.</li>
+    </ul>
+  </section>
+
+  <section class="block" id="uso">
+    <div class="section-head">
+      <h2>Cómo se usa</h2>
+      <p>Un solo botón: <kbd>clic</kbd> para pasar a la siguiente opción o sumar, <kbd>mantener 1 s</kbd> para aceptar o arrancar. Con el motor andando, cualquier toque lo para.</p>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>Contar</h3>
+        <ol>
+          <li>En <code>1.Contar monedas</code>, mantén.</li>
+          <li>Da clic hasta tu moneda (<code>$100</code>, <code>$200</code>, <code>$500</code>, <code>$1000</code>) y mantén.</li>
+          <li>Echa todas las monedas de ese tipo en la tolva y mantén.</li>
+          <li>El hopper las saca contando. Para solo 3 s después de la última.</li>
+          <li>La pantalla muestra cuántas, el total y lo acumulado. Mantén para otra tanda.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Entregar un monto</h3>
+        <ol>
+          <li>En <code>2.Entregar monto</code>, mantén y elige la moneda.</li>
+          <li>Cada clic suma: de $1.000 en $1.000 hasta $10.000, luego de $5.000 hasta $50.000 y luego de $10.000.</li>
+          <li>Mantén, carga el hopper y mantén otra vez.</li>
+          <li>Para justo en la moneda que completa el monto. Si se acaba, dice <code>Faltan X mon</code>: recarga y mantén para seguir.</li>
+          <li>Al terminar, mantener repite el mismo monto (sirve para armar bolsas).</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Desde el computador</h3>
+        <p class="small">Monitor Serie a 9600 baudios, con “Nueva línea”.</p>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><td><code>C500</code></td><td>Contar monedas de $500</td></tr>
+              <tr><td><code>E500 20000</code></td><td>Entregar $20.000 en monedas de $500</td></tr>
+              <tr><td><code>P</code></td><td>Parar el motor</td></tr>
+              <tr><td><code>S</code></td><td>Seguir una entrega incompleta</td></tr>
+              <tr><td><code>T</code></td><td>Ver totales</td></tr>
+              <tr><td><code>BORRAR</code></td><td>Borrar totales</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="medidas">
+    <div class="section-head">
+      <h2>Medidas para construir</h2>
+      <p>Gabinete de triplex o MDF de 12 mm, por fuera 30 × 26 × 38 cm. Están pensadas para un hopper de unos 18 a 20 cm de ancho: mide el tuyo y deja al menos 2 cm libres a cada lado.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Pieza</th><th>Cant.</th><th>Medida (cm)</th><th>Detalle</th></tr></thead>
+        <tbody>
+          <tr><td>Piso</td><td class="num">1</td><td class="num">30 × 26</td><td></td></tr>
+          <tr><td>Tapa</td><td class="num">1</td><td class="num">30 × 26</td><td>Hueco redondo de Ø 15 para la tolva</td></tr>
+          <tr><td>Laterales</td><td class="num">2</td><td class="num">35,6 × 26</td><td>El izquierdo conviene hacerlo puerta con bisagras: por ahí se llega a la electrónica</td></tr>
+          <tr><td>Placa de la electrónica</td><td class="num">1</td><td class="num">18 × 11,5</td><td>Vertical sobre la repisa, a la izquierda del hopper. Ahí van Arduino, relé, convertidor y protoboard mirando a la puerta</td></tr>
+          <tr><td>Frente</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Ventana de 7,2 × 2,6 para la LCD, hueco del botón (mide la rosca, suele ser 28 o 33 mm) y boca del cajón de 22 × 9 abajo</td></tr>
+          <tr><td>Trasera</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Hueco de 1,8 × 1,6 frente al USB del Arduino y hueco para el jack de la fuente</td></tr>
+          <tr><td>Repisa</td><td class="num">1</td><td class="num">27,6 × 17,6</td><td>A 12 cm del piso, pegada atrás. Deja 6 cm libres adelante para que caigan las monedas</td></tr>
+          <tr><td>Cajón</td><td class="num">1</td><td class="num">21 × 19 × 8,5</td><td>Frente de 21,6 × 8,6 con manija</td></tr>
+          <tr><td>Rampa</td><td class="num">1</td><td class="num">4 × 16</td><td>Lámina de aluminio o PVC doblada en U, de la salida del hopper al hueco de la repisa</td></tr>
+          <tr><td>Soportes del hopper</td><td class="num">4</td><td class="num">1,6 × 1,6</td><td>Dos cortos adelante (3,7) y dos largos atrás (12): dejan el hopper inclinado unos 35°</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="foot">Programa: <code>contador_monedas/contador_monedas.ino</code> · Pruebas: <code>pruebas/escaner_i2c</code> y <code>pruebas/prueba_hardware</code> · Guía paso a paso: <code>README.md</code></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+
+  /* =============== utilidades de pantalla (igual que el Arduino) =============== */
+  function miles(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function pesos(v) { return '$' + miles(v); }
+  function pad16(s) { return (String(s) + '                ').slice(0, 16); }
+  function montoYMonedas(valor, n) {
+    var s = pesos(valor) + ' = ' + n + ' mon';
+    if (s.length > 16) s = pesos(valor) + '=' + n + ' mon';
+    if (s.length > 16) s = pesos(valor) + '=' + n + 'm';
+    return s;
+  }
+  function monedasYMonto(n, valor) {
+    var s = n + ' mon = ' + pesos(valor);
+    if (s.length > 16) s = n + ' mon ' + pesos(valor);
+    if (s.length > 16) s = n + '=' + pesos(valor);
+    return s;
+  }
+  function entregaLinea(k, n, d) {
+    var s = k + '/' + n + ' ' + pesos(k * d);
+    return s.length > 16 ? k + '/' + n : s;
+  }
+
+  var lcdEls = [$('#lcd1'), $('#lcd2')];
+  var lcdText = [pad16('1.Contar monedas'), pad16('Clic=sig Sost=OK')];
+  var lcdCanvas = null, lcdCtx = null, lcdTex = null;
+  var cycleTimer = null;
+
+  function setLCD(a, b) {
+    lcdText = [pad16(a), pad16(b)];
+    lcdEls[0].textContent = lcdText[0];
+    lcdEls[1].textContent = lcdText[1];
+    drawLCD();
+  }
+  function cycleLCD(line1, options) {
+    clearInterval(cycleTimer);
+    var i = 0;
+    setLCD(line1, options[0]);
+    cycleTimer = setInterval(function () { i = (i + 1) % options.length; setLCD(line1, options[i]); }, 2000);
+  }
+  function stopCycle() { clearInterval(cycleTimer); cycleTimer = null; }
+
+  function drawLCD() {
+    if (!lcdCtx) return;
+    var W = lcdCanvas.width, H = lcdCanvas.height;
+    lcdCtx.fillStyle = '#a3bd34';
+    lcdCtx.fillRect(0, 0, W, H);
+    var cw = W / 16.8, ch = H / 2.5;
+    var x0 = (W - cw * 16) / 2, y0 = (H - ch * 2) / 2;
+    lcdCtx.font = Math.round(ch * 0.95) + 'px VT323, "IBM Plex Mono", monospace';
+    lcdCtx.textAlign = 'center';
+    lcdCtx.textBaseline = 'middle';
+    for (var r = 0; r < 2; r++) {
+      for (var c = 0; c < 16; c++) {
+        var x = x0 + c * cw, y = y0 + r * ch;
+        lcdCtx.fillStyle = 'rgba(20,40,0,0.08)';
+        lcdCtx.fillRect(x + 2, y + 3, cw - 4, ch - 6);
+        var chr = lcdText[r][c];
+        if (chr !== ' ') {
+          lcdCtx.fillStyle = '#1b2805';
+          lcdCtx.fillText(chr, x + cw / 2, y + ch / 2 + 2);
+        }
+      }
+    }
+    if (lcdTex) lcdTex.needsUpdate = true;
+  }
+
+  /* =============== estado del panel =============== */
+  var motorDot = $('#motor-dot'), motorTxt = $('#motor-txt'), countTxt = $('#count-txt');
+  var btnContar = $('#btn-contar'), btnEntregar = $('#btn-entregar'), selMonto = $('#monto'), simNote = $('#sim-note');
+  var den = 500;
+  var acumulado = { 100: 0, 200: 0, 500: 0, 1000: 0 };
+
+  function updateNote() {
+    var m = Number(selMonto.value);
+    simNote.textContent = 'Con $' + miles(den) + ', ' + pesos(m) + ' son ' + (m / den) + ' monedas.';
+  }
+  document.querySelectorAll('input[name="den"]').forEach(function (r) {
+    r.addEventListener('change', function () { den = Number(r.value); updateNote(); if (window.__maqueta) window.__maqueta.setDen(den); });
+  });
+  selMonto.addEventListener('change', updateNote);
+  updateNote();
+
+  function setMotorUI(on) {
+    motorDot.classList.toggle('on', on);
+    motorTxt.textContent = on ? 'Motor andando' : 'Motor apagado';
+  }
+  function setCountUI(n) { countTxt.textContent = 'Sensor: ' + n + (n === 1 ? ' moneda' : ' monedas'); }
+
+  var status = $('#viewer-status');
+  if (!window.THREE || !THREE.OrbitControls) {
+    status.textContent = 'No se pudo cargar el visor 3D. Revisa la conexión a internet y recarga la página.';
+    btnContar.disabled = true; btnEntregar.disabled = true;
+    return;
+  }
+
+  /* =============== escena =============== */
+  var viewer = $('#viewer');
+  var tagsLayer = $('#tags');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  viewer.insertBefore(renderer.domElement, tagsLayer);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(34, 1, 1, 1000);
+  camera.position.set(-64, 46, 66);
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(-1, 19, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 28;
+  controls.maxDistance = 170;
+  controls.maxPolarAngle = Math.PI * 0.49;
+  controls.update();
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x7d857f, 0.7));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  sun.position.set(45, 85, 55);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
+  sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
+  sun.shadow.camera.near = 10; sun.shadow.camera.far = 220;
+  sun.shadow.bias = -0.0006;
+  scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xffffff, 0.35);
+  fill.position.set(-60, 30, -40);
+  scene.add(fill);
+
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: 0.18 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  /* =============== materiales =============== */
+  function woodCanvas() {
+    var c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    var g = c.getContext('2d');
+    g.fillStyle = '#d6b07c'; g.fillRect(0, 0, 512, 512);
+    for (var i = 0; i < 170; i++) {
+      var y = Math.random() * 512, amp = 2 + Math.random() * 5, ph = Math.random() * 6;
+      g.strokeStyle = 'rgba(' + (110 + (Math.random() * 40 | 0)) + ',' + (70 + (Math.random() * 30 | 0)) + ',35,' + (0.05 + Math.random() * 0.13).toFixed(3) + ')';
+      g.lineWidth = 0.6 + Math.random() * 2.4;
+      g.beginPath(); g.moveTo(0, y);
+      for (var x = 0; x <= 512; x += 16) g.lineTo(x, y + Math.sin(x / 70 + ph) * amp);
+      g.stroke();
+    }
+    return c;
+  }
+  var woodImg = woodCanvas();
+  function woodTex(rep) {
+    var t = new THREE.CanvasTexture(woodImg);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    t.repeat.set(rep, rep);
+    return t;
+  }
+  var cabinetMats = [];
+  function woodMat(rep, tint) {
+    var m = new THREE.MeshStandardMaterial({ map: woodTex(rep), color: tint || 0xffffff, roughness: 0.82, metalness: 0 });
+    cabinetMats.push(m);
+    return m;
+  }
+  var matWallBox = woodMat(1);
+  var matWallShape = woodMat(1 / 26);
+  var matInner = new THREE.MeshStandardMaterial({ map: woodTex(1), color: 0xe9dcc8, roughness: 0.85 });
+  var matDrawer = new THREE.MeshStandardMaterial({ map: woodTex(1), color: 0xf0e2cc, roughness: 0.8 });
+  function std(color, rough, metal, extra) {
+    var o = { color: color, roughness: rough == null ? 0.6 : rough, metalness: metal || 0 };
+    if (extra) for (var k in extra) o[k] = extra[k];
+    return new THREE.MeshStandardMaterial(o);
+  }
+  var M = {
+    hopper: std(0x2d4a3f, 0.55, 0.25),
+    hopperDark: std(0x1f332c, 0.6, 0.3),
+    alu: std(0xb9bec4, 0.32, 0.8),
+    steel: std(0xd4d8dc, 0.25, 0.9),
+    red: std(0xc62828, 0.5, 0.05),
+    pcbGreen: std(0x2c7d3a, 0.55, 0.05),
+    pcbBlue: std(0x1d5aa8, 0.5, 0.05),
+    relayBlue: std(0x2f6fd6, 0.45, 0.05),
+    black: std(0x1b1d1f, 0.55, 0.1),
+    darkGrey: std(0x3a3f44, 0.5, 0.4),
+    white: std(0xf1f1ee, 0.5, 0),
+    blueCap: std(0x1f50d6, 0.3, 0.05),
+    breadboard: std(0xeeeeea, 0.7, 0),
+    beige: std(0xd9c39a, 0.6, 0),
+    acrylic: new THREE.MeshStandardMaterial({ color: 0xcfe3ee, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }),
+    psu: std(0x2b2f33, 0.6, 0.2),
+    usbBlue: std(0x2b62d9, 0.45, 0),
+    optional: std(0x34383c, 0.5, 0.1, { transparent: true, opacity: 0.55 })
+  };
+
+  function mesh(geo, mat, x, y, z, parent) {
+    var m = new THREE.Mesh(geo, mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || scene).add(m);
+    return m;
+  }
+  function box(w, h, d, mat, x, y, z, parent) { return mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent); }
+  function cyl(rt, rb, h, mat, x, y, z, parent, seg, open) {
+    return mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 32, 1, !!open), mat, x, y, z, parent);
+  }
+  function textPlane(text, w, h, opts) {
+    opts = opts || {};
+    var c = document.createElement('canvas');
+    c.width = 1024; c.height = Math.round(1024 * h / w);
+    var g = c.getContext('2d');
+    if (opts.bg) { g.fillStyle = opts.bg; g.fillRect(0, 0, c.width, c.height); }
+    g.fillStyle = opts.color || 'rgba(70,42,18,0.85)';
+    g.font = (opts.weight || '600') + ' ' + Math.round(c.height * (opts.size || 0.62)) + 'px ' + (opts.font || '"Chakra Petch", sans-serif');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (opts.spacing && 'letterSpacing' in g) g.letterSpacing = opts.spacing;
+    g.fillText(text, c.width / 2, c.height / 2 + c.height * 0.04);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    var m = new THREE.MeshBasicMaterial({ map: t, transparent: !opts.bg, polygonOffset: true, polygonOffsetFactor: -2 });
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  }
+
+  /* =============== gabinete =============== */
+  var W = 30, D = 26, H = 38, T = 1.2;
+  var walls = {};
+
+  walls.floor = box(W, T, D, matWallBox, 0, T / 2, 0);
+  walls.left = box(T, H - 2 * T, D, matWallBox, -W / 2 + T / 2, H / 2, 0);
+  walls.right = box(T, H - 2 * T, D, matWallBox, W / 2 - T / 2, H / 2, 0);
+
+  var fx0 = -W / 2 + T, fx1 = W / 2 - T, fy0 = T, fy1 = H - T;
+  function rectPath(p, x0, y0, x1, y1) { p.moveTo(x0, y0); p.lineTo(x0, y1); p.lineTo(x1, y1); p.lineTo(x1, y0); p.lineTo(x0, y0); return p; }
+  function circlePath(x, y, r) { var p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); return p; }
+  var extr = { depth: T, bevelEnabled: false };
+
+  // frente: muesca abajo para el cajon, ventana LCD, boton y botones opcionales
+  var LCD = { x: -4.5, y: 31 }, BTN = { x: 8, y: 31 };
+  var front = new THREE.Shape();
+  front.moveTo(fx0, fy0); front.lineTo(-11, fy0); front.lineTo(-11, 10.2); front.lineTo(11, 10.2); front.lineTo(11, fy0);
+  front.lineTo(fx1, fy0); front.lineTo(fx1, fy1); front.lineTo(fx0, fy1); front.lineTo(fx0, fy0);
+  front.holes.push(rectPath(new THREE.Path(), LCD.x - 3.6, LCD.y - 1.3, LCD.x + 3.6, LCD.y + 1.3));
+  front.holes.push(circlePath(BTN.x, BTN.y, 1.5));
+  front.holes.push(circlePath(5.5, 26.4, 0.6));
+  front.holes.push(circlePath(10.5, 26.4, 0.6));
+  walls.front = mesh(new THREE.ExtrudeGeometry(front, extr), matWallShape, 0, 0, D / 2 - T);
+
+  // trasera: hueco USB y jack de la fuente
+  var USB = { x: -9.8, y: 19.7 }, JACK = { x: -11, y: 33 };
+  var back = rectPath(new THREE.Shape(), fx0, fy0, fx1, fy1);
+  back.holes.push(rectPath(new THREE.Path(), USB.x - 0.9, USB.y - 0.8, USB.x + 0.9, USB.y + 0.8));
+  back.holes.push(circlePath(JACK.x, JACK.y, 0.6));
+  walls.back = mesh(new THREE.ExtrudeGeometry(back, extr), matWallShape, 0, 0, -D / 2);
+
+  // tapa con el hueco de la tolva
+  var TOLVA = { x: 2, z: 1.7 };
+  var lid = rectPath(new THREE.Shape(), -W / 2, -D / 2, W / 2, D / 2);
+  lid.holes.push(circlePath(TOLVA.x, -TOLVA.z, 7.4));
+  walls.lid = mesh(new THREE.ExtrudeGeometry(lid, extr), matWallShape, 0, H - T, 0);
+  walls.lid.rotation.x = -Math.PI / 2;
+
+  // repisa (deja 6 cm libres adelante)
+  box(W - 2 * T, T, 17.6, matInner, 0, 12.6, -3);
+
+  // textos grabados en el frente
+  var t1 = textPlane('CONTADOR DE MONEDAS', 19, 1.5, { spacing: '6px' });
+  t1.position.set(0, 35.2, D / 2 + 0.02); scene.add(t1);
+  var t2 = textPlane('CLIC: siguiente   ·   SOSTENER: aceptar', 10, 0.75, { font: '"IBM Plex Sans", sans-serif', weight: '500', size: 0.56 });
+  t2.position.set(LCD.x, 28.1, D / 2 + 0.02); scene.add(t2);
+  var t3 = textPlane('▲  ▼  (opcional)', 7, 0.7, { font: '"IBM Plex Sans", sans-serif', weight: '500', size: 0.56, color: 'rgba(70,42,18,0.55)' });
+  t3.position.set(8, 25, D / 2 + 0.02); scene.add(t3);
+
+  /* =============== cajon =============== */
+  var drawer = new THREE.Group(); scene.add(drawer);
+  box(21.6, 8.6, T, matDrawer, 0, 5.7, D / 2 - T / 2, drawer);
+  box(20.6, 0.6, 18.8, matDrawer, 0, 1.7, 2.4, drawer);
+  box(0.8, 6.5, 18.8, matDrawer, -10, 5.25, 2.4, drawer);
+  box(0.8, 6.5, 18.8, matDrawer, 10, 5.25, 2.4, drawer);
+  box(20.6, 6.5, 0.8, matDrawer, 0, 5.25, -6.6, drawer);
+  box(7, 0.9, 1.1, M.darkGrey, 0, 7.4, D / 2 + 0.55, drawer);
+  var drawerTarget = 0;
+
+  /* =============== hopper =============== */
+  var hopper = new THREE.Group();
+  hopper.position.set(2, 22, -3);
+  hopper.rotation.x = 0.6;
+  scene.add(hopper);
+  cyl(9.2, 9.2, 2.6, M.hopper, 0, 0, 0, hopper, 48);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (s) { box(3, 0.5, 3, M.hopperDark, s[0] * 7.4, -1.1, s[1] * 7.4, hopper); });
+  var bowl = cyl(8.7, 8.6, 7, M.hopper, 0, 4.8, 0, hopper, 48, true);
+  bowl.material = M.hopper.clone(); bowl.material.side = THREE.DoubleSide;
+  var rim = mesh(new THREE.TorusGeometry(8.7, 0.25, 8, 64), M.hopperDark, 0, 8.3, 0, hopper);
+  rim.rotation.x = Math.PI / 2;
+
+  var disc = new THREE.Group(); disc.position.y = 1.5; hopper.add(disc);
+  cyl(8.2, 8.2, 0.4, M.alu, 0, 0, 0, disc, 48);
+  for (var k = 0; k < 6; k++) {
+    var a = k * Math.PI / 3;
+    cyl(1.35, 1.35, 0.42, M.hopperDark, Math.cos(a) * 5.3, 0.01, Math.sin(a) * 5.3, disc, 24);
+  }
+  cyl(1.2, 1.2, 0.7, M.darkGrey, 0, 0.2, 0, disc, 24);
+  cyl(0.3, 0.3, 5.5, M.steel, 0, 2.9, 0, disc, 12);
+  var helix = [];
+  for (var i = 0; i <= 160; i++) {
+    var u = i / 160, ang = u * Math.PI * 2 * 8;
+    helix.push(new THREE.Vector3(Math.cos(ang) * 0.75, 1.2 + u * 4.2, Math.sin(ang) * 0.75));
+  }
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helix), 400, 0.09, 6, false), M.steel, 0, 0, 0, disc);
+
+  box(3.2, 0.35, 2.6, M.red, 9.6, 2.2, 0, hopper);           // labio rojo de salida
+  box(0.5, 1.2, 2.6, M.black, 8.65, 2.4, 0, hopper);         // ranura
+  var sensorPcb = box(3.6, 0.16, 4.4, M.pcbGreen, 9.8, 3.75, 0, hopper);
+  box(0.5, 0.4, 0.4, M.black, 9.0, 3.95, -1.2, hopper);
+  box(0.5, 0.4, 0.4, M.black, 10.4, 3.95, -1.2, hopper);
+  for (var r = 0; r < 4; r++) {
+    var res = cyl(0.12, 0.12, 0.9, M.beige, 9.8, 3.95, 0.2 + r * 0.45, hopper, 8);
+    res.rotation.z = Math.PI / 2;
+  }
+  box(1.2, 0.5, 0.6, M.white, 9.8, 3.95, 1.9, hopper);       // conector
+  cyl(3.0, 3.0, 6, M.darkGrey, 0, -4.3, 0, hopper, 32);       // motor
+  cyl(2.2, 2.2, 0.6, M.black, 0, -7.5, 0, hopper, 32);
+  box(0.4, 0.8, 0.2, M.alu, 1, -8, 0, hopper);
+  box(0.4, 0.8, 0.2, M.alu, -1, -8, 0, hopper);
+  hopper.updateMatrixWorld(true);
+
+  // soportes de madera
+  [-7.4, 7.4].forEach(function (dx) {
+    box(1.6, 3.7, 1.6, matInner, 2 + dx, 15.05, 2.5);
+    box(1.6, 12.1, 1.6, matInner, 2 + dx, 19.25, -9.7);
+  });
+
+  /* =============== tolva =============== */
+  var funnel = cyl(7.2, 5.2, 10.5, M.acrylic, TOLVA.x, 34.75, TOLVA.z, scene, 48, true);
+  funnel.castShadow = false;
+  var collar = mesh(new THREE.TorusGeometry(7.25, 0.32, 10, 64), M.alu, TOLVA.x, 40, TOLVA.z);
+  collar.rotation.x = Math.PI / 2;
+
+  /* =============== rampa =============== */
+  var A = hopper.localToWorld(new THREE.Vector3(10.8, 2.3, 0));
+  var B = new THREE.Vector3(5.5, 14.6, 8.6);
+  var chute = new THREE.Group();
+  chute.position.copy(A);
+  scene.add(chute);
+  chute.lookAt(B);
+  var L = A.distanceTo(B);
+  box(3.2, 0.15, L, M.alu, 0, 0, L / 2, chute);
+  box(0.15, 1.1, L, M.alu, -1.6, 0.55, L / 2, chute);
+  box(0.15, 1.1, L, M.alu, 1.6, 0.55, L / 2, chute);
+  chute.updateMatrixWorld(true);
+  var chuteUp = new THREE.Vector3(0, 1, 0).applyQuaternion(chute.quaternion);
+  var A2 = A.clone().addScaledVector(chuteUp, 0.3);
+  var B2 = B.clone().addScaledVector(chuteUp, 0.3);
+
+  /* =============== pantalla y boton =============== */
+  box(8.0, 3.6, 0.16, M.pcbGreen, LCD.x, LCD.y, D / 2 - T - 0.2);
+  box(7.1, 2.4, 0.7, M.black, LCD.x, LCD.y, D / 2 - T + 0.2);
+  box(4.2, 1.9, 1.0, M.black, LCD.x, LCD.y, D / 2 - T - 0.8);
+  box(0.6, 0.6, 0.4, M.relayBlue, LCD.x + 1.2, LCD.y + 0.3, D / 2 - T - 1.45);
+  lcdCanvas = document.createElement('canvas'); lcdCanvas.width = 1024; lcdCanvas.height = 256;
+  lcdCtx = lcdCanvas.getContext('2d');
+  lcdTex = new THREE.CanvasTexture(lcdCanvas); lcdTex.encoding = THREE.sRGBEncoding; lcdTex.anisotropy = 4;
+  var screen = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.65), new THREE.MeshBasicMaterial({ map: lcdTex }));
+  screen.position.set(LCD.x, LCD.y, D / 2 - T + 0.56);
+  scene.add(screen);
+  drawLCD();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawLCD);
+
+  function zCyl(rt, rb, h, mat, x, y, z) { var m = cyl(rt, rb, h, mat, x, y, z, scene, 40); m.rotation.x = Math.PI / 2; return m; }
+  zCyl(2.3, 2.3, 0.45, M.white, BTN.x, BTN.y, D / 2 + 0.22);
+  var cap = zCyl(1.65, 1.75, 0.6, M.blueCap, BTN.x, BTN.y, D / 2 + 0.6);
+  var dome = mesh(new THREE.SphereGeometry(1.65, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.blueCap, BTN.x, BTN.y, D / 2 + 0.9);
+  dome.scale.set(1, 0.3, 1); dome.rotation.x = Math.PI / 2;
+  zCyl(1.45, 1.45, 3, M.white, BTN.x, BTN.y, D / 2 - T - 1.5);
+  box(1.6, 1.0, 1.9, M.black, BTN.x, BTN.y, D / 2 - T - 3.9);
+  zCyl(0.55, 0.55, 0.6, M.optional, 5.5, 26.4, D / 2 + 0.2);
+  zCyl(0.55, 0.55, 0.6, M.optional, 10.5, 26.4, D / 2 + 0.2);
+
+  /* =============== electronica (placa junto a la puerta izquierda) =============== */
+  var plate = box(0.9, 11.5, 18, matInner, -8.3, 19.75, -2.8);
+  var PLATEX = -8.75 - 0.3;
+  function board(w, h, mat, y, z) {
+    var g = new THREE.Group();
+    g.rotation.y = -Math.PI / 2;           // la cara de los componentes mira a la puerta izquierda
+    g.position.set(PLATEX, y, z);
+    scene.add(g);
+    if (mat) box(w, h, 0.16, mat, 0, 0, 0.08, g);
+    return g;
+  }
+  var ard = board(6.86, 5.33, M.pcbBlue, 18.6, -7.6);
+  box(3.5, 0.9, 0.35, M.black, 0.6, -1.2, 0.33, ard);
+  box(5.0, 0.25, 0.85, M.black, 0.6, 2.4, 0.58, ard);
+  box(4.4, 0.25, 0.85, M.black, 0.9, -2.4, 0.58, ard);
+  box(1.6, 1.2, 1.1, M.alu, -3.0, 1.1, 0.71, ard);
+  box(1.4, 0.9, 1.1, M.black, -3.0, -1.5, 0.71, ard);
+  box(0.8, 0.35, 0.35, M.alu, -0.9, 0.2, 0.33, ard);
+  cyl(0.22, 0.22, 0.3, M.red, -2.4, 2.0, 0.3, ard, 12).rotation.x = Math.PI / 2;
+  var ardTxt = textPlane('UNO', 1.6, 0.6, { color: 'rgba(255,255,255,0.85)', font: '"IBM Plex Mono", monospace' });
+  ardTxt.position.set(1.8, 0.6, 0.17); ard.add(ardTxt);
+
+  var bb = board(8.2, 5.5, null, 18.6, 1.6);
+  box(8.2, 5.5, 0.85, M.breadboard, 0, 0, 0.43, bb);
+  box(8.0, 0.08, 0.02, M.red, 0, 2.35, 0.87, bb);
+  box(8.0, 0.08, 0.02, M.relayBlue, 0, -2.35, 0.87, bb);
+  box(8.0, 0.3, 0.03, std(0xd8d8d2, 0.7), 0, 0, 0.86, bb);
+
+  var rel = board(5.0, 2.6, M.pcbBlue, 24.0, -8.0);
+  box(1.9, 1.55, 1.5, M.relayBlue, -0.4, 0, 0.91, rel);
+  box(1.4, 1.6, 1.0, M.relayBlue, 1.75, 0, 0.66, rel);
+  box(0.3, 0.9, 0.8, M.black, -2.2, 0, 0.56, rel);
+  box(0.2, 0.2, 0.15, M.red, -1.7, 0.9, 0.24, rel);
+
+  var conv = board(6.6, 3.6, M.pcbBlue, 23.6, 0.0);
+  box(2.4, 1.2, 0.5, M.black, 1.2, 0.8, 0.41, conv);
+  var digits = textPlane('7.5', 2.1, 0.95, { bg: '#1a0606', color: '#ff3b2f', font: '"IBM Plex Mono", monospace', weight: '500', size: 0.8 });
+  digits.position.set(1.2, 0.8, 0.67); conv.add(digits);
+  var coil = cyl(0.9, 0.9, 0.6, M.darkGrey, -0.7, -0.6, 0.46, conv, 24); coil.rotation.x = Math.PI / 2;
+  cyl(0.45, 0.45, 1.0, M.black, -2.2, 0.9, 0.66, conv, 16).rotation.x = Math.PI / 2;
+  cyl(0.45, 0.45, 1.0, M.black, 2.2, -0.2, 0.66, conv, 16).rotation.x = Math.PI / 2;
+  box(0.9, 1.4, 0.8, M.relayBlue, 2.8, -0.9, 0.56, conv);
+  box(0.9, 1.4, 0.8, M.relayBlue, -2.9, -0.9, 0.56, conv);
+  box(0.5, 0.5, 0.6, M.relayBlue, 0.3, -1.1, 0.46, conv);
+
+  function onBoard(g, lx, ly, lz) { g.updateMatrixWorld(true); return g.localToWorld(new THREE.Vector3(lx, ly, lz)); }
+
+  /* =============== cables =============== */
+  function wire(points, color, radius) {
+    var curve = new THREE.CatmullRomCurve3(points);
+    var m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, radius || 0.1, 6, false), std(color, 0.55, 0));
+    m.castShadow = true;
+    scene.add(m);
+    return m;
+  }
+  var V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+  var lcdBack = V(LCD.x, LCD.y - 0.95, D / 2 - T - 1.3);
+  [0xd23f3f, 0x222222, 0x2e6fd8, 0x23925a].forEach(function (c, i) {
+    var s = lcdBack.clone().add(V(-1.2 + i * 0.5, 0, 0));
+    var e = onBoard(ard, -1.0 + i * 0.4, -2.4, 1.0);
+    wire([s, V(s.x, 28, 9), V(-10.6, 26, 7.5), V(-11, 19, 0), V(e.x - 0.8, e.y - 0.9, e.z + 0.5), e], c);
+  });
+  [0xc08f00, 0xd23f3f, 0x222222].forEach(function (c, i) {
+    var s = onBoard(rel, -2.2, -0.3 + i * 0.3, 0.9);
+    var e = onBoard(ard, 2.2 + i * 0.4, 2.4, 1.0);
+    wire([s, V(s.x - 1, s.y - 1, s.z + 1), V(e.x - 1, e.y + 1, e.z), e], c);
+  });
+  var mPos = hopper.localToWorld(V(1, -8.2, 0)), mNeg = hopper.localToWorld(V(-1, -8.2, 0));
+  [[mPos, 0xd23f3f, 0.4], [mNeg, 0x222222, -0.4]].forEach(function (w) {
+    var s = onBoard(rel, 1.75, w[2], 1.0);
+    wire([s, V(-11, 27, -7), V(-9, 28.2, -11.2), V(-3, 26.6, -11.4), V(w[0].x, 19, -11.2), w[0]], w[1], 0.16);
+  });
+  var sens = hopper.localToWorld(V(9.8, 3.95, 1.9));
+  [0x8a4fd1, 0x222222, 0xd23f3f].forEach(function (c, i) {
+    var e = onBoard(ard, -1.6 + i * 0.4, 2.4, 1.0);
+    wire([sens.clone().add(V(0, 0, i * 0.25)), V(12, 30, -6 + i * 0.3), V(4, 35, -10.6), V(-6, 31, -11.2), V(-9.6, 27, -10.8), V(e.x - 1, e.y + 1.5, e.z), e], c);
+  });
+  [0x9aa1a8, 0x222222].forEach(function (c, i) {
+    var s = V(BTN.x + (i ? 0.4 : -0.4), BTN.y, D / 2 - T - 4.8);
+    var e = onBoard(ard, 0.2 + i * 0.4, 2.4, 1.0);
+    wire([s, V(12, 32.5, 3), V(11.5, 35, -8.5), V(-4, 35, -10.8), V(-9.6, 27.5, -10.9), V(e.x - 1, e.y + 1.5, e.z), e], c);
+  });
+  [[0xdb7f16, 0.25], [0x222222, -0.25]].forEach(function (w) {
+    var s = onBoard(conv, -2.9, -0.9 + w[1], 0.9);
+    var e = onBoard(ard, 2.6 + (w[1] > 0 ? 0 : 0.4), -2.4, 1.0);
+    wire([s, V(s.x - 1.2, s.y - 2, s.z - 0.5), V(e.x - 1.2, e.y - 1, e.z + 1.5), e], w[0], 0.12);
+  });
+  var jackIn = V(JACK.x, JACK.y, -D / 2 + T + 0.4);
+  [[0xd23f3f, 0.25], [0x222222, -0.25]].forEach(function (w) {
+    var e = onBoard(conv, 2.8, -0.9 + w[1], 0.9);
+    wire([jackIn.clone().add(V(w[1], 0, 0)), V(-11.2, 31, -6), V(-11, 27, 3.5), V(e.x - 1, e.y + 1, e.z + 0.5), e], w[0], 0.13);
+  });
+  zCyl(0.55, 0.55, 2.2, M.black, JACK.x, JACK.y, -D / 2 + 0.4);
+
+  /* =============== afuera: fuente y USB =============== */
+  var psu = box(11, 3.4, 5.5, M.psu, -8, 1.7, -25);
+  var psuTxt = textPlane('12 V', 3, 1.2, { color: 'rgba(235,235,235,0.9)', font: '"IBM Plex Mono", monospace', weight: '500' });
+  psuTxt.rotation.x = -Math.PI / 2; psuTxt.position.set(-8, 3.42, -25); scene.add(psuTxt);
+  wire([V(-8, 2.2, -22.2), V(-8.5, 3, -18), V(-10.5, 20, -16), V(JACK.x, JACK.y, -15.5), V(JACK.x, JACK.y, -D / 2 - 0.6)], 0x1b1d1f, 0.24);
+  box(1.6, 1.3, 3, M.usbBlue, USB.x, USB.y, -D / 2 - 0.9);
+  var usbEnd = V(-26, 0.35, -34);
+  wire([V(USB.x, USB.y, -D / 2 - 2.3), V(USB.x, USB.y - 1, -17), V(-18, 8, -23), V(-23, 1.5, -29), usbEnd], 0x2b62d9, 0.24);
+  box(1.6, 0.8, 3.6, M.usbBlue, usbEnd.x - 0.8, 0.4, usbEnd.z - 1.6).rotation.y = 0.5;
+
+  /* =============== etiquetas =============== */
+  var tags = [
+    { n: 1, name: 'Tolva', p: V(TOLVA.x, 41.2, TOLVA.z), inside: false },
+    { n: 2, name: 'Hopper', p: hopper.localToWorld(V(-7, 7, -6)), inside: true },
+    { n: 3, name: 'Sensor de monedas', p: hopper.localToWorld(V(10.5, 4.6, 1)), inside: true },
+    { n: 4, name: 'Rampa', p: A.clone().lerp(B, 0.55).add(V(0.5, 1.2, 0)), inside: true },
+    { n: 5, name: 'Cajón', p: V(-6, 7.4, D / 2 + 1), inside: false, drawer: true },
+    { n: 6, name: 'Pantalla LCD', p: V(LCD.x - 2.5, LCD.y + 2.2, D / 2 + 0.3), inside: false },
+    { n: 7, name: 'Botón', p: V(BTN.x, BTN.y + 3, D / 2 + 0.8), inside: false },
+    { n: 8, name: 'Arduino UNO', p: onBoard(ard, 0.5, 0.3, 1.8), inside: true },
+    { n: 9, name: 'Relé', p: onBoard(rel, 0, 1.0, 2.0), inside: true },
+    { n: 10, name: 'Convertidor', p: onBoard(conv, 0, 1.6, 1.4), inside: true },
+    { n: 11, name: 'Protoboard', p: onBoard(bb, 1.5, -1.2, 1.4), inside: true },
+    { n: 12, name: 'Fuente 12 V', p: V(-8, 5.2, -25), inside: false },
+    { n: 13, name: 'USB al PC', p: V(-24, 3.5, -31), inside: false }
+  ];
+  tags.forEach(function (t) {
+    var el = document.createElement('div');
+    el.className = 'tag';
+    el.tabIndex = 0;
+    el.innerHTML = '<b>' + t.n + '</b><span>' + t.name + '</span>';
+    tagsLayer.appendChild(el);
+    t.el = el;
+  });
+  var showTags = true;
+  var occluders = [walls.floor, walls.left, walls.right, walls.front, walls.back, walls.lid, plate, drawer.children[0]];
+  var mode = 'corte';
+  var proj = new THREE.Vector3(), world = new THREE.Vector3(), dir = new THREE.Vector3();
+  var ray = new THREE.Raycaster();
+  function occluded(p) {
+    if (mode === 'rayos') return false;
+    dir.copy(p).sub(camera.position);
+    var dist = dir.length();
+    ray.set(camera.position, dir.normalize());
+    ray.far = Math.max(0, dist - 0.9);
+    return ray.intersectObjects(occluders.filter(function (o) { return o.visible; }), false).length > 0;
+  }
+  function placeTags(w, h) {
+    tags.forEach(function (t) {
+      var hidden = !showTags || (t.inside && mode === 'cerrado');
+      world.copy(t.p);
+      if (t.drawer) world.z += drawer.position.z;
+      if (!hidden && occluded(world)) hidden = true;
+      proj.copy(world);
+      proj.project(camera);
+      if (proj.z > 1) hidden = true;
+      t.el.classList.toggle('hidden', hidden);
+      if (hidden) return;
+      var x = (proj.x * 0.5 + 0.5) * w - 11, y = (-proj.y * 0.5 + 0.5) * h - 11;
+      t.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    });
+  }
+
+  /* =============== modos del gabinete =============== */
+  function setMode(m) {
+    mode = m;
+    var see = m === 'rayos';
+    cabinetMats.forEach(function (mt) {
+      mt.transparent = see; mt.opacity = see ? 0.16 : 1; mt.depthWrite = !see; mt.needsUpdate = true;
+    });
+    walls.right.visible = m !== 'corte';
+    walls.left.visible = m !== 'corte';
+    Object.keys(walls).forEach(function (k) { walls[k].castShadow = !see; });
+    document.querySelectorAll('#modes button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+  }
+  document.querySelectorAll('#modes button').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
+  $('#chk-tags').addEventListener('change', function (e) { showTags = e.target.checked; });
+  $('#chk-cajon').addEventListener('change', function (e) { drawerTarget = e.target.checked ? 14 : 0; });
+
+  /* =============== camara =============== */
+  var VIEWS = {
+    tres: { p: V(-64, 46, 66), t: V(-1, 19, 0) },
+    frente: { p: V(0, 26, 98), t: V(0, 20, 0) },
+    izq: { p: V(-98, 28, 8), t: V(-2, 20, 0) },
+    der: { p: V(98, 28, 6), t: V(0, 20, 0) },
+    atras: { p: V(-52, 40, -82), t: V(-4, 16, -6) },
+    arriba: { p: V(4, 112, 26), t: V(0, 18, 0) }
+  };
+  var camAnim = null;
+  function goView(name) {
+    var v = VIEWS[name];
+    document.querySelectorAll('#views button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === name)); });
+    if (reduceMotion) { camera.position.copy(v.p); controls.target.copy(v.t); controls.update(); return; }
+    camAnim = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: v.p, t1: v.t };
+  }
+  document.querySelectorAll('#views button').forEach(function (b) { b.addEventListener('click', function () { goView(b.dataset.view); }); });
+  controls.addEventListener('start', function () {
+    camAnim = null;
+    document.querySelectorAll('#views button').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  });
+
+  /* =============== monedas =============== */
+  var DENOMS = {
+    100: { d: 2.03, t: 0.16, ring: 0xc9a24b, center: null },
+    200: { d: 2.24, t: 0.17, ring: 0xc5c9cd, center: null },
+    500: { d: 2.37, t: 0.2, ring: 0xc5c9cd, center: 0xc9a24b },
+    1000: { d: 2.67, t: 0.21, ring: 0xc9a24b, center: 0xc5c9cd }
+  };
+  var coinMats = {}, coinGeos = {};
+  function coinMat(c) { return coinMats[c] || (coinMats[c] = std(c, 0.32, 0.85)); }
+  function coinGeo(r, t) { var k = r + '_' + t; return coinGeos[k] || (coinGeos[k] = new THREE.CylinderGeometry(r, r, t, 28)); }
+  function makeCoin(dn) {
+    var s = DENOMS[dn];
+    var g = new THREE.Group();
+    var o = new THREE.Mesh(coinGeo(s.d / 2, s.t), coinMat(s.ring)); o.castShadow = true; g.add(o);
+    if (s.center) { var c = new THREE.Mesh(coinGeo(s.d / 2 * 0.62, s.t * 1.08), coinMat(s.center)); g.add(c); }
+    g.userData.t = s.t;
+    return g;
+  }
+
+  var bowlPile = [];      // monedas dentro del hopper
+  var landed = [];        // monedas en el cajon
+  var heights = {};
+  var anims = [];         // animaciones activas
+  var motorOn = false;
+  var busy = false;
+
+  function clearCoins() {
+    bowlPile.forEach(function (c) { c.parent && c.parent.remove(c); });
+    landed.forEach(function (c) { c.parent && c.parent.remove(c); });
+    anims.forEach(function (a) { a.coin.parent && a.coin.parent.remove(a.coin); });
+    bowlPile = []; landed = []; anims = []; heights = {};
+  }
+  function bowlSpot(i) {
+    var layer = Math.floor(i / 14), r = 5.6 * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;
+    return V(Math.cos(a) * r, 2.0 + layer * 0.26 + Math.random() * 0.08, Math.sin(a) * r);
+  }
+  function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
+
+  function ease(t) { return t * t; }
+
+  // moneda que cae por la tolva al hopper
+  function dropIntoHopper(delay) {
+    var coin = makeCoin(den);
+    var local = bowlSpot(bowlPile.length + anims.length);
+    var start = V(TOLVA.x + gauss() * 3.5, 46 + Math.random() * 3, TOLVA.z + gauss() * 3.5);
+    coin.position.copy(start);
+    coin.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+    coin.visible = false;
+    scene.add(coin);
+    var dur = 0.55 + Math.random() * 0.2;
+    anims.push({
+      coin: coin, t: -delay, update: function (dt) {
+        this.t += dt;
+        if (this.t < 0) return false;
+        coin.visible = true;
+        var u = Math.min(1, this.t / dur);
+        var end = hopper.localToWorld(local.clone());
+        coin.position.lerpVectors(start, end, ease(u));
+        coin.rotation.x += dt * 7;
+        if (u >= 1) {
+          hopper.attach(coin);
+          coin.position.copy(local);
+          coin.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4);
+          bowlPile.push(coin);
+          return true;
+        }
+        return false;
+      }
+    });
+  }
+
+  // moneda que sale del hopper, pasa por el sensor, baja la rampa y cae al cajon
+  function ejectOne(onSensor) {
+    var coin = bowlPile.pop();
+    if (!coin) {
+      coin = makeCoin(den);
+      coin.position.set(0, 2.1, 0);
+      hopper.add(coin);
+    }
+    scene.attach(coin);
+    var p0 = coin.position.clone(), q0 = coin.quaternion.clone();
+    var qChute = chute.quaternion.clone();
+    var qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random() - 0.5) * 0.15, Math.random() * 6, (Math.random() - 0.5) * 0.15));
+    var tgt = V(Math.max(-8.6, Math.min(8.6, 4.2 + gauss() * 3.2)), 0, Math.max(-5.5, Math.min(10.6, 7.6 + gauss() * 2.6)));
+    var key = Math.round(tgt.x / 1.3) + ',' + Math.round(tgt.z / 1.3);
+    var th = coin.userData.t;
+    var hgt = heights[key] || 2.0;
+    heights[key] = hgt + th * 0.9;
+    tgt.y = hgt + th / 2;
+    var counted = false;
+    var d0 = 0.13, d1 = 0.3, d2 = 0.3;
+    anims.push({
+      coin: coin, t: 0, update: function (dt) {
+        this.t += dt;
+        var t = this.t;
+        if (t < d0) {
+          var u = t / d0;
+          coin.position.lerpVectors(p0, A2, u);
+          coin.quaternion.copy(q0).slerp(qChute, u);
+        } else if (t < d0 + d1) {
+          if (!counted) { counted = true; onSensor(); }
+          var u1 = (t - d0) / d1;
+          coin.position.lerpVectors(A2, B2, ease(u1) * 0.7 + u1 * 0.3);
+          coin.quaternion.copy(qChute);
+        } else {
+          if (!counted) { counted = true; onSensor(); }
+          var u2 = Math.min(1, (t - d0 - d1) / d2);
+          var end = drawer.localToWorld(tgt.clone());
+          coin.position.set(
+            B2.x + (end.x - B2.x) * u2,
+            B2.y + (end.y - B2.y) * ease(u2),
+            B2.z + (end.z - B2.z) * u2
+          );
+          coin.quaternion.copy(qChute).slerp(qFlat, u2);
+          if (u2 >= 1) {
+            drawer.attach(coin);
+            coin.position.copy(tgt);
+            coin.quaternion.copy(qFlat);
+            landed.push(coin);
+            if (landed.length > 110) { var old = landed.shift(); drawer.remove(old); }
+            return true;
+          }
+        }
+        return false;
+      }
+    });
+  }
+
+  /* =============== simulaciones =============== */
+  var timers = [], simClock = 0;
+  function after(sec, fn) { timers.push({ at: simClock + sec, fn: fn }); }
+  function runTimers() {
+    var due = timers.filter(function (t) { return t.at <= simClock; }).sort(function (a, b) { return a.at - b.at; });
+    if (!due.length) return;
+    timers = timers.filter(function (t) { return t.at > simClock; });
+    due.forEach(function (t) { t.fn(); });
+  }
+  function setBusy(b) {
+    busy = b;
+    btnContar.disabled = b; btnEntregar.disabled = b;
+    document.querySelectorAll('input[name="den"]').forEach(function (r) { r.disabled = b; });
+  }
+  function setMotor(on) { motorOn = on; setMotorUI(on); }
+  function closeDrawer() { drawerTarget = 0; $('#chk-cajon').checked = false; }
+  function openDrawer() { drawerTarget = 14; $('#chk-cajon').checked = true; }
+
+  function ejectSeries(n, onEach, onDone) {
+    var interval = Math.max(0.045, Math.min(0.26, 7 / n));
+    var k = 0;
+    (function next() {
+      if (k >= n) { after(0.75, onDone); return; }
+      k++;
+      var idx = k;
+      ejectOne(function () { onEach(idx); });
+      after(interval, next);
+    })();
+  }
+
+  function simularConteo() {
+    if (busy) return;
+    stopCycle(); setBusy(true); clearCoins(); closeDrawer(); setCountUI(0);
+    var d = den, n = 26 + Math.floor(Math.random() * 18);
+    setLCD('Cargue mon $' + d, 'Sost = INICIAR');
+    for (var i = 0; i < n; i++) dropIntoHopper(i * 0.045);
+    after(n * 0.045 + 1.3, function () {
+      setLCD('Contando $' + d, monedasYMonto(0, 0));
+      setMotor(true);
+      ejectSeries(n, function (k) {
+        setCountUI(k);
+        setLCD('Contando $' + d, monedasYMonto(k, k * d));
+      }, function () {
+        after(1.2, function () {
+          setMotor(false);
+          acumulado[d] += n;
+          cycleLCD(n + ' x $' + d, ['Total ' + pesos(n * d), 'Acum. ' + pesos(acumulado[d] * d), 'Sost=otra tanda']);
+          openDrawer();
+          setBusy(false);
+        });
+      });
+    });
+  }
+
+  function simularEntrega() {
+    if (busy) return;
+    var d = den, m = Number(selMonto.value), n = Math.floor(m / d);
+    stopCycle(); setBusy(true); clearCoins(); closeDrawer(); setCountUI(0);
+    setLCD('Cargue mon $' + d, montoYMonedas(m, n));
+    var load = Math.min(n + 12, 70);
+    for (var i = 0; i < load; i++) dropIntoHopper(i * 0.035);
+    after(load * 0.035 + 1.3, function () {
+      setLCD('Entregando $' + d, entregaLinea(0, n, d));
+      setMotor(true);
+      ejectSeries(n, function (k) {
+        setCountUI(k);
+        setLCD('Entregando $' + d, entregaLinea(k, n, d));
+        if (k === n) setMotor(false);
+      }, function () {
+        setMotor(false);
+        cycleLCD('Listo! ' + pesos(m), [n + ' monedas', 'Sost = repetir']);
+        openDrawer();
+        setBusy(false);
+      });
+    });
+  }
+  btnContar.addEventListener('click', simularConteo);
+  btnEntregar.addEventListener('click', simularEntrega);
+
+  // monedas de muestra para que la maqueta no arranque vacia
+  (function seed() {
+    for (var i = 0; i < 28; i++) {
+      var c = makeCoin(den), local = bowlSpot(i);
+      c.position.copy(local);
+      c.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4);
+      hopper.add(c); bowlPile.push(c);
+    }
+  })();
+
+  window.__maqueta = {
+    setDen: function (d) {
+      if (busy) return;
+      bowlPile.forEach(function (c) {
+        var nc = makeCoin(d); nc.position.copy(c.position); nc.quaternion.copy(c.quaternion);
+        hopper.remove(c); hopper.add(nc); c.userData.swap = nc;
+      });
+      bowlPile = bowlPile.map(function (c) { return c.userData.swap; });
+    }
+  };
+
+  /* =============== tamano y bucle =============== */
+  var vw = 1, vh = 1;
+  function resize() {
+    vw = viewer.clientWidth; vh = viewer.clientHeight;
+    renderer.setSize(vw, vh, false);
+    camera.aspect = vw / vh;
+    camera.fov = vw < 560 ? 44 : 34;
+    camera.updateProjectionMatrix();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(viewer);
+  window.addEventListener('resize', resize);
+  resize();
+  setMode('corte');
+  status.hidden = true;
+
+  var clock = new THREE.Clock();
+  function frame() {
+    var dt = Math.min(clock.getDelta(), 0.05);
+    simClock += dt;
+    runTimers();
+    if (camAnim) {
+      camAnim.t = Math.min(1, camAnim.t + dt / 0.9);
+      var e = camAnim.t < 0.5 ? 2 * camAnim.t * camAnim.t : 1 - Math.pow(-2 * camAnim.t + 2, 2) / 2;
+      camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+      controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+      if (camAnim.t >= 1) camAnim = null;
+    }
+    controls.update();
+    if (motorOn) disc.rotation.y += dt * 5;
+    drawer.position.z += (drawerTarget - drawer.position.z) * Math.min(1, dt * 7);
+    for (var i = anims.length - 1; i >= 0; i--) if (anims[i].update(dt)) anims.splice(i, 1);
+    renderer.render(scene, camera);
+    placeTags(vw, vh);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
