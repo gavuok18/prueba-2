@@ -32,6 +32,8 @@
   --w-yellow: #c08f00;
   --w-purple: #8a4fd1;
   --w-grey: #7f8890;
+  --w-fase: #8f4515;
+  --w-neutro: #1d7f86;
   --font-display: "Chakra Petch", "Bahnschrift", "Arial Narrow", sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -43,6 +45,7 @@
     --accent: #77a4f2; --accent-ink: #0b1424; --accent-soft: #1b2944; --wood: #d4a165;
     --stage-a: #1a221f; --stage-b: #0d1210; --ok: #6cc58c; --warn: #e3a64b;
     --w-red: #ef6a6a; --w-orange: #f0a04a; --w-blue: #6d9ef0; --w-green: #4fc283; --w-yellow: #e8c13c; --w-purple: #b58cf0; --w-grey: #a3abb2;
+    --w-fase: #d9884f; --w-neutro: #4cc0c6;
     color-scheme: dark;
   }
 }
@@ -51,6 +54,7 @@
   --accent: #77a4f2; --accent-ink: #0b1424; --accent-soft: #1b2944; --wood: #d4a165;
   --stage-a: #1a221f; --stage-b: #0d1210; --ok: #6cc58c; --warn: #e3a64b;
   --w-red: #ef6a6a; --w-orange: #f0a04a; --w-blue: #6d9ef0; --w-green: #4fc283; --w-yellow: #e8c13c; --w-purple: #b58cf0; --w-grey: #a3abb2;
+    --w-fase: #d9884f; --w-neutro: #4cc0c6;
   color-scheme: dark;
 }
 
@@ -147,6 +151,28 @@ select {
   font: 500 14px var(--font-body); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
   border-radius: 10px; padding: 8px 10px; font-variant-numeric: tabular-nums;
 }
+.keypad {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 6px; padding: 14px 8px 10px;
+  border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
+}
+.key {
+  display: grid; justify-items: center; gap: 8px; background: none; border: 0; padding: 2px 0; cursor: pointer;
+  color: var(--ink); font: 600 11px var(--font-mono); letter-spacing: 0.04em; white-space: nowrap;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.key i {
+  display: block; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.6), transparent 46%), var(--cap);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2), 0 0 0 4px color-mix(in srgb, var(--cap) 72%, #000), 0 4px 0 4px rgba(0, 0, 0, 0.16);
+  transition: transform 70ms ease-out, box-shadow 70ms ease-out;
+}
+.key.down i, .key:active i {
+  transform: translateY(3px);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 0 0 4px color-mix(in srgb, var(--cap) 72%, #000), 0 1px 0 4px rgba(0, 0, 0, 0.16);
+}
+.key:focus-visible { outline: none; }
+.key:focus-visible i { outline: 2px solid var(--accent); outline-offset: 7px; }
+.key:disabled { cursor: not-allowed; opacity: 0.5; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .small { font-size: 13px; color: var(--muted); }
@@ -184,6 +210,10 @@ section.block { margin-top: 44px; display: grid; gap: 16px; }
 .w-red { stroke: var(--w-red); } .w-ink { stroke: var(--ink); } .w-orange { stroke: var(--w-orange); }
 .w-blue { stroke: var(--w-blue); } .w-green { stroke: var(--w-green); } .w-yellow { stroke: var(--w-yellow); }
 .w-purple { stroke: var(--w-purple); } .w-grey { stroke: var(--w-grey); }
+.w-fase { stroke: var(--w-fase); stroke-width: 4.5; } .w-neutro { stroke: var(--w-neutro); stroke-width: 4.5; }
+.zone { fill: none; stroke: var(--w-red); stroke-width: 2; stroke-dasharray: 9 6; }
+.t-warn { fill: var(--w-red); font: 700 14px var(--font-display); letter-spacing: 0.04em; }
+.key-cap { stroke: var(--ink); stroke-width: 1.2; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
 .legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 
@@ -217,11 +247,11 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="eyebrow">Arduino UNO · hopper · LCD 16×2 · botón arcade</div>
+      <div class="eyebrow">Arduino UNO · hopper 110 V · LCD 16×2 · teclado arcade</div>
       <h1>Contador de <span>monedas</span></h1>
     </div>
     <div style="display:grid; gap:10px">
-      <p class="lead">Cuenta y entrega monedas de $100, $200, $500 y $1.000. Gira la maqueta, ábrela y simula cómo cuenta una tanda o cómo entrega $20.000.</p>
+      <p class="lead">Cuenta y entrega monedas de $100, $200, $500 y $1.000. Gira la maqueta y prueba el teclado: funciona igual que el programa del Arduino.</p>
       <div class="coins-row" aria-label="Monedas que maneja">
         <span class="coin-chip">$100</span><span class="coin-chip">$200</span><span class="coin-chip">$500</span><span class="coin-chip">$1.000</span>
       </div>
@@ -248,7 +278,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     <aside class="panel" aria-label="Tablero de simulación">
       <div>
         <div class="lcd-frame">
-          <div class="lcd" id="lcd" aria-live="polite"><span id="lcd1">1.Contar monedas</span><span id="lcd2">Clic=sig Sost=OK</span></div>
+          <div class="lcd" id="lcd" aria-live="polite"><span id="lcd1">1.Contar monedas</span><span id="lcd2">Total $0</span></div>
         </div>
         <div class="status">
           <span><i class="dot" id="motor-dot"></i><span id="motor-txt">Motor apagado</span></span>
@@ -257,28 +287,25 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
       </div>
 
       <div class="group">
-        <div class="group-label">Tipo de moneda</div>
-        <div class="seg" role="radiogroup" aria-label="Tipo de moneda">
-          <label><input type="radio" name="den" id="den-100" value="100"><span>$100</span></label>
-          <label><input type="radio" name="den" id="den-200" value="200"><span>$200</span></label>
-          <label><input type="radio" name="den" id="den-500" value="500" checked><span>$500</span></label>
-          <label><input type="radio" name="den" id="den-1000" value="1000"><span>$1.000</span></label>
+        <div class="group-label">Teclado · pruébalo</div>
+        <div class="keypad" id="keypad" aria-label="Teclado del contador">
+          <button type="button" class="key" data-key="contar" style="--cap:#2458d8"><i></i><span>CONTAR</span></button>
+          <button type="button" class="key" data-key="subir" style="--cap:#f1f1ee"><i></i><span>▲ SUBIR</span></button>
+          <button type="button" class="key" data-key="entregar" style="--cap:#f2c014"><i></i><span>ENTREGAR</span></button>
+          <button type="button" class="key" data-key="parar" style="--cap:#d12a2a"><i></i><span>PARAR</span></button>
+          <button type="button" class="key" data-key="bajar" style="--cap:#f1f1ee"><i></i><span>▼ BAJAR</span></button>
+          <button type="button" class="key" data-key="ok" style="--cap:#27a046"><i></i><span>OK</span></button>
         </div>
+        <p class="small">Mantén ▲ o ▼ en el monto: corre solo y a los 2 s va de $10.000 en $10.000. También puedes tocar los botones en la maqueta.</p>
       </div>
 
       <div class="group">
-        <div class="group-label">Simular</div>
-        <button type="button" class="btn" id="btn-contar">Contar una tanda</button>
+        <div class="group-label">Demostración</div>
         <div class="row">
-          <select id="monto" aria-label="Monto a entregar">
-            <option value="5000">$5.000</option>
-            <option value="10000">$10.000</option>
-            <option value="20000" selected>$20.000</option>
-            <option value="50000">$50.000</option>
-          </select>
+          <button type="button" class="btn" id="btn-contar">Contar una tanda</button>
           <button type="button" class="btn ghost" id="btn-entregar">Entregar</button>
         </div>
-        <p class="small" id="sim-note">Con $500, $20.000 son 40 monedas.</p>
+        <p class="small" id="sim-note">Moneda: $500 · Monto: $20.000 = 40 monedas</p>
       </div>
 
       <div class="group">
@@ -303,39 +330,43 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     </div>
     <ol class="parts">
       <li><b class="n">1</b><strong>Tolva <span class="pill make">por hacer</span></strong><p>Embudo por donde se echan las monedas. Puede ser de acrílico, lámina o un embudo plástico grande cortado.</p></li>
-      <li><b class="n">2</b><strong>Hopper <span class="pill have">ya lo tienes</span></strong><p>Su disco gira y saca las monedas de una en una. Va inclinado unos 35° sobre dos soportes.</p></li>
-      <li><b class="n">3</b><strong>Sensor de monedas <span class="pill have">viene en el hopper</span></strong><p>La tarjeta verde junto a la salida. Da un pulso por cada moneda que sale; va al pin D2.</p></li>
+      <li><b class="n">2</b><strong>Hopper con motor 110 V <span class="pill have">ya lo tienes</span></strong><p>Su disco gira y saca las monedas de una en una. El motor es de corriente alterna (110 V) con caja reductora; lo prende el relé.</p></li>
+      <li><b class="n">3</b><strong>Sensor de monedas <span class="pill have">viene en el hopper</span></strong><p>La tarjeta verde con el conector blanco de 4 pines. Da un pulso por cada moneda; va al pin D2. Sus pines no vienen marcados: se identifican con el multímetro (ver README).</p></li>
       <li><b class="n">4</b><strong>Rampa de salida <span class="pill make">por hacer</span></strong><p>Canal en U de aluminio o PVC que lleva las monedas al cajón.</p></li>
       <li><b class="n">5</b><strong>Cajón <span class="pill make">por hacer</span></strong><p>Recibe las monedas contadas o entregadas. Sale por el frente.</p></li>
       <li><b class="n">6</b><strong>Pantalla LCD 16×2 <span class="pill have">ya la tienes</span></strong><p>Con módulo I2C: solo 4 cables (GND, VCC, SDA, SCL).</p></li>
-      <li><b class="n">7</b><strong>Botón arcade <span class="pill have">ya lo tienes</span></strong><p>Clic corto = siguiente. Mantener 1 s = aceptar. Con el motor andando, tocarlo = parar.</p></li>
+      <li><b class="n">7</b><strong>Teclado: 6 botones arcade <span class="pill have">ya los tienes</span></strong><p>Arriba CONTAR, ▲ SUBIR, ENTREGAR. Abajo PARAR, ▼ BAJAR, OK. Funciona con 4 (PARAR, OK, SUBIR, BAJAR): CONTAR y ENTREGAR son atajos.</p></li>
       <li><b class="n">8</b><strong>Arduino UNO <span class="pill have">ya lo tienes</span></strong><p>Va en una placa de madera junto a la puerta lateral, con el USB pegado al hueco de atrás para programarlo sin abrir.</p></li>
-      <li><b class="n">9</b><strong>Relé 1 canal <span class="pill have">ya lo tienes</span></strong><p>Prende y apaga el motor del hopper. Pin IN al D7.</p></li>
-      <li><b class="n">10</b><strong>Convertidor DC-DC <span class="pill have">ya lo tienes</span></strong><p>Baja los 12 V de la fuente a 7,5 V para el pin VIN del Arduino. Se ajusta antes de conectarlo.</p></li>
+      <li><b class="n">9</b><strong>Relé 1 canal <span class="pill have">ya lo tienes</span></strong><p>Prende y apaga el motor de 110 V cortando uno de sus dos cables. Pin IN al D7. Debe decir 10A 250VAC encima.</p></li>
+      <li><b class="n">10</b><strong>Convertidor DC-DC <span class="pill have">ya lo tienes</span></strong><p>Baja los 12 V del adaptador a 7,5 V para el pin VIN del Arduino. Se ajusta antes de conectarlo.</p></li>
       <li><b class="n">11</b><strong>Protoboard <span class="pill have">ya la tienes</span></strong><p>Para repartir 5 V y GND. Cuando todo funcione, se puede cambiar por una placa soldada.</p></li>
-      <li><b class="n">12</b><strong>Fuente 12 V <span class="pill get">por conseguir</span></strong><p>Del voltaje que diga la etiqueta del motor del hopper (12 o 24 V) y de 2 A o más.</p></li>
+      <li><b class="n">12</b><strong>Adaptador 12 V <span class="pill get">por conseguir</span></strong><p>Solo para la electrónica (Arduino, LCD, relé y sensor): el motor va directo a 110 V. Sirve uno de 9 a 12 V y 1 A, como el de un router viejo.</p></li>
       <li><b class="n">13</b><strong>Cable USB <span class="pill have">ya lo tienes</span></strong><p>Al computador: para programar y para pedir montos desde el Monitor Serie.</p></li>
+      <li><b class="n">14</b><strong>Interruptor 110 V <span class="pill get">por conseguir</span></strong><p>Interruptor de balancín en la tapa de atrás, en el mismo cable que corta el relé: apaga el motor pase lo que pase con el Arduino.</p></li>
     </ol>
   </section>
 
   <section class="block" id="conexiones">
     <div class="section-head">
       <h2>Conexiones</h2>
-      <p>Todas las tierras (⏚ GND) van unidas: fuente, convertidor, Arduino, relé, sensor y botón. Sin esa unión el Arduino no ve los pulsos del sensor.</p>
+      <p>Hay dos mundos que no se tocan: la electrónica de 5–12 V a la izquierda y los 110 V del motor a la derecha, dentro de la línea roja. El relé es el único puente entre los dos. Todas las tierras (⏚ GND) de la electrónica van unidas.</p>
     </div>
     <div class="diagram">
-      <svg viewBox="0 0 1160 640" role="img" aria-labelledby="dg-title">
-        <title id="dg-title">Diagrama de conexiones del contador de monedas</title>
+      <svg viewBox="0 0 1160 720" role="img" aria-labelledby="dg-title">
+        <title id="dg-title">Diagrama de conexiones: adaptador, convertidor, LCD, Arduino, sensor, teclado, relé, buzzer y motor de 110 V</title>
         <defs>
           <g id="gnd"><path class="gnd" d="M0 0 V10 M-10 10 H10 M-6 14 H6 M-2 18 H2"/></g>
         </defs>
+
+        <!-- zona 110 V -->
+        <rect class="zone" x="1010" y="286" width="145" height="392" rx="12"/>
+        <text class="t-warn" x="1082" y="308" text-anchor="middle">110 V</text>
 
         <!-- cables (debajo de los bloques) -->
         <path class="w w-red" d="M75 130 V200"/>
         <path class="w w-ink" d="M165 130 V200"/>
         <path class="w w-orange" d="M210 230 H330 V110 H420"/>
         <path class="w w-ink" d="M210 300 H250"/><use href="#gnd" x="250" y="300"/>
-        <path class="w w-red" d="M210 60 H240 V20 H1040 V350 H1000"/>
         <path class="w w-ink" d="M420 150 H380"/><use href="#gnd" x="380" y="150"/>
         <path class="w w-red" d="M420 190 H385"/><text class="t-net" x="378" y="194" text-anchor="end">5V</text>
         <path class="w w-blue" d="M210 525 H330 V470 H420"/>
@@ -345,25 +376,26 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
         <path class="w w-purple" d="M610 100 H700 V70 H800"/>
         <path class="w w-ink" d="M800 100 H760"/><use href="#gnd" x="760" y="100"/>
         <path class="w w-red w-dash" d="M800 130 H745"/><text class="t-net" x="738" y="134" text-anchor="end">5V o 12V *</text>
-        <path class="w w-grey" d="M610 225 H700 V215 H800"/>
-        <path class="w w-ink" d="M800 245 H760"/><use href="#gnd" x="760" y="245"/>
-        <path class="w w-yellow" d="M610 380 H700 V350 H800"/>
-        <path class="w w-red" d="M800 390 H762"/><text class="t-net" x="756" y="394" text-anchor="end">5V</text>
-        <path class="w w-ink" d="M800 430 H770"/><use href="#gnd" x="770" y="430"/>
-        <path class="w w-red" d="M1000 400 H1080 V442"/>
-        <path class="w w-ink" d="M1080 498 V530"/><use href="#gnd" x="1080" y="530"/>
-        <path class="w w-ink" d="M1080 415 H1132 V448 M1132 492 V520 H1080"/>
-        <path class="w w-grey w-dash" d="M610 530 H700 V525 H800"/>
-        <path class="w w-ink w-dash" d="M800 552 H770"/><use href="#gnd" x="770" y="552"/>
+        <path class="w w-grey" d="M610 200 H800 M610 230 H800 M610 260 H800 M610 290 H800 M610 320 H800 M610 350 H800"/>
+        <path class="w w-ink" d="M800 385 H760"/><use href="#gnd" x="760" y="385"/>
+        <path class="w w-yellow" d="M610 455 H800"/>
+        <path class="w w-red" d="M800 495 H762"/><text class="t-net" x="756" y="499" text-anchor="end">5V</text>
+        <path class="w w-ink" d="M800 535 H770"/><use href="#gnd" x="770" y="535"/>
+        <path class="w w-grey w-dash" d="M610 625 H800"/>
+        <path class="w w-ink w-dash" d="M800 652 H770"/><use href="#gnd" x="770" y="652"/>
+        <!-- 110 V -->
+        <path class="w w-fase" d="M1055 356 V392"/>
+        <path class="w w-fase" d="M1055 436 V455 H1000"/>
+        <path class="w w-fase" d="M1000 505 H1030 V612 H1052"/>
+        <path class="w w-neutro" d="M1108 612 H1140 V378 H1105 V356"/>
 
-        <!-- fuente -->
+        <!-- adaptador -->
         <rect class="blk" x="30" y="40" width="180" height="90" rx="8"/>
-        <text class="t-title" x="120" y="72" text-anchor="middle">FUENTE 12 V</text>
-        <text class="t-sub" x="120" y="90" text-anchor="middle">(según el motor)</text>
+        <text class="t-title" x="120" y="72" text-anchor="middle">ADAPTADOR 12 V</text>
+        <text class="t-sub" x="120" y="90" text-anchor="middle">solo la electrónica</text>
         <text class="t-pin" x="75" y="122" text-anchor="middle">+</text>
         <text class="t-pin" x="165" y="122" text-anchor="middle">GND</text>
-        <text class="t-pin" x="200" y="64" text-anchor="end">+</text>
-        <circle class="pin" cx="75" cy="130" r="4"/><circle class="pin" cx="165" cy="130" r="4"/><circle class="pin" cx="210" cy="60" r="4"/>
+        <circle class="pin" cx="75" cy="130" r="4"/><circle class="pin" cx="165" cy="130" r="4"/>
 
         <!-- convertidor -->
         <rect class="blk" x="30" y="200" width="180" height="120" rx="8"/>
@@ -388,22 +420,29 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
         <circle class="pin" cx="210" cy="525" r="4"/><circle class="pin" cx="210" cy="550" r="4"/>
 
         <!-- Arduino -->
-        <rect class="blk-ard" x="420" y="60" width="190" height="520" rx="12"/>
-        <text class="t-title" x="515" y="315" text-anchor="middle">ARDUINO UNO</text>
-        <text class="t-sub" x="515" y="335" text-anchor="middle">USB al computador</text>
+        <rect class="blk-ard" x="420" y="60" width="190" height="600" rx="12"/>
+        <text class="t-title" x="500" y="315" text-anchor="middle">ARDUINO UNO</text>
+        <text class="t-sub" x="500" y="335" text-anchor="middle">USB al computador</text>
         <text class="t-pin" x="430" y="114">VIN</text>
         <text class="t-pin" x="430" y="154">GND</text>
         <text class="t-pin" x="430" y="194">5V</text>
         <text class="t-pin" x="430" y="474">A4 (SDA)</text>
         <text class="t-pin" x="430" y="514">A5 (SCL)</text>
         <text class="t-pin" x="600" y="104" text-anchor="end">D2</text>
-        <text class="t-pin" x="600" y="229" text-anchor="end">D4</text>
-        <text class="t-pin" x="600" y="384" text-anchor="end">D7</text>
-        <text class="t-pin" x="600" y="534" text-anchor="end">D8</text>
+        <text class="t-pin" x="600" y="204" text-anchor="end">D3</text>
+        <text class="t-pin" x="600" y="234" text-anchor="end">D4</text>
+        <text class="t-pin" x="600" y="264" text-anchor="end">D5</text>
+        <text class="t-pin" x="600" y="294" text-anchor="end">D6</text>
+        <text class="t-pin" x="600" y="324" text-anchor="end">D8</text>
+        <text class="t-pin" x="600" y="354" text-anchor="end">D9</text>
+        <text class="t-pin" x="600" y="459" text-anchor="end">D7</text>
+        <text class="t-pin" x="600" y="629" text-anchor="end">D10</text>
         <circle class="pin" cx="420" cy="110" r="4"/><circle class="pin" cx="420" cy="150" r="4"/><circle class="pin" cx="420" cy="190" r="4"/>
         <circle class="pin" cx="420" cy="470" r="4"/><circle class="pin" cx="420" cy="510" r="4"/>
-        <circle class="pin" cx="610" cy="100" r="4"/><circle class="pin" cx="610" cy="225" r="4"/>
-        <circle class="pin" cx="610" cy="380" r="4"/><circle class="pin" cx="610" cy="530" r="4"/>
+        <circle class="pin" cx="610" cy="100" r="4"/>
+        <circle class="pin" cx="610" cy="200" r="4"/><circle class="pin" cx="610" cy="230" r="4"/><circle class="pin" cx="610" cy="260" r="4"/>
+        <circle class="pin" cx="610" cy="290" r="4"/><circle class="pin" cx="610" cy="320" r="4"/><circle class="pin" cx="610" cy="350" r="4"/>
+        <circle class="pin" cx="610" cy="455" r="4"/><circle class="pin" cx="610" cy="625" r="4"/>
 
         <!-- sensor -->
         <rect class="blk" x="800" y="40" width="200" height="110" rx="8"/>
@@ -411,48 +450,65 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
         <text class="t-pin" x="810" y="104">GND</text>
         <text class="t-pin" x="810" y="134">V+</text>
         <text class="t-title" x="935" y="80" text-anchor="middle">SENSOR</text>
-        <text class="t-sub" x="935" y="98" text-anchor="middle">de monedas</text>
-        <text class="t-sub" x="935" y="115" text-anchor="middle">(del hopper)</text>
+        <text class="t-sub" x="935" y="98" text-anchor="middle">del hopper</text>
+        <text class="t-sub" x="935" y="115" text-anchor="middle">(conector de 4)</text>
         <circle class="pin" cx="800" cy="70" r="4"/><circle class="pin" cx="800" cy="100" r="4"/><circle class="pin" cx="800" cy="130" r="4"/>
 
-        <!-- boton -->
-        <rect class="blk" x="800" y="190" width="200" height="80" rx="8"/>
-        <text class="t-pin" x="810" y="219">NO</text>
-        <text class="t-pin" x="810" y="249">COM</text>
-        <text class="t-title" x="935" y="226" text-anchor="middle">BOTÓN</text>
-        <text class="t-sub" x="935" y="244" text-anchor="middle">arcade</text>
-        <circle class="pin" cx="800" cy="215" r="4"/><circle class="pin" cx="800" cy="245" r="4"/>
+        <!-- teclado -->
+        <rect class="blk" x="800" y="178" width="200" height="226" rx="8"/>
+        <text class="t-pin" x="810" y="204">PARAR</text>
+        <text class="t-pin" x="810" y="234">OK</text>
+        <text class="t-pin" x="810" y="264">SUBIR</text>
+        <text class="t-pin" x="810" y="294">BAJAR</text>
+        <text class="t-pin" x="810" y="324">CONTAR</text>
+        <text class="t-pin" x="810" y="354">ENTREGAR</text>
+        <text class="t-pin" x="810" y="389">GND</text>
+        <circle class="key-cap" cx="912" cy="214" r="10" fill="#2458d8"/><circle class="key-cap" cx="944" cy="214" r="10" fill="#f1f1ee"/><circle class="key-cap" cx="976" cy="214" r="10" fill="#f2c014"/>
+        <circle class="key-cap" cx="912" cy="246" r="10" fill="#d12a2a"/><circle class="key-cap" cx="944" cy="246" r="10" fill="#f1f1ee"/><circle class="key-cap" cx="976" cy="246" r="10" fill="#27a046"/>
+        <text class="t-title" x="944" y="290" text-anchor="middle">TECLADO</text>
+        <text class="t-sub" x="944" y="308" text-anchor="middle">6 botones arcade</text>
+        <text class="t-sub" x="944" y="340" text-anchor="middle">una pata al pin,</text>
+        <text class="t-sub" x="944" y="356" text-anchor="middle">la otra de los 6</text>
+        <text class="t-sub" x="944" y="372" text-anchor="middle">unidas a GND</text>
+        <circle class="pin" cx="800" cy="200" r="4"/><circle class="pin" cx="800" cy="230" r="4"/><circle class="pin" cx="800" cy="260" r="4"/>
+        <circle class="pin" cx="800" cy="290" r="4"/><circle class="pin" cx="800" cy="320" r="4"/><circle class="pin" cx="800" cy="350" r="4"/>
+        <circle class="pin" cx="800" cy="385" r="4"/>
 
         <!-- rele -->
-        <rect class="blk" x="800" y="320" width="200" height="140" rx="8"/>
-        <text class="t-pin" x="810" y="354">IN</text>
-        <text class="t-pin" x="810" y="394">VCC</text>
-        <text class="t-pin" x="810" y="434">GND</text>
-        <text class="t-pin" x="990" y="354" text-anchor="end">COM</text>
-        <text class="t-pin" x="990" y="404" text-anchor="end">NO</text>
-        <text class="t-pin" x="990" y="444" text-anchor="end">NC</text>
-        <text class="t-title" x="900" y="383" text-anchor="middle">RELÉ</text>
-        <text class="t-sub" x="900" y="401" text-anchor="middle">5 V · 1 canal</text>
-        <circle class="pin" cx="800" cy="350" r="4"/><circle class="pin" cx="800" cy="390" r="4"/><circle class="pin" cx="800" cy="430" r="4"/>
-        <circle class="pin" cx="1000" cy="350" r="4"/><circle class="pin" cx="1000" cy="400" r="4"/><circle class="pin" cx="1000" cy="440" r="4" opacity="0.4"/>
-
-        <!-- motor + diodo -->
-        <circle class="blk" cx="1080" cy="470" r="28"/>
-        <text class="t-title" x="1080" y="476" text-anchor="middle">M</text>
-        <text class="t-pin" x="1046" y="452" text-anchor="end">+</text>
-        <text class="t-sub" x="1046" y="496" text-anchor="end">motor</text>
-        <text class="t-sub" x="1046" y="512" text-anchor="end">hopper</text>
-        <path class="w w-ink" d="M1120 452 H1144 M1132 448 V452 M1124 492 L1132 452 L1140 492 Z" style="fill: var(--ink); stroke-width: 2"/>
-        <text class="t-sub" x="1132" y="574" text-anchor="middle">diodo</text>
-        <text class="t-pin" x="1132" y="590" text-anchor="middle">1N4007</text>
+        <rect class="blk" x="800" y="430" width="200" height="140" rx="8"/>
+        <text class="t-pin" x="810" y="459">IN</text>
+        <text class="t-pin" x="810" y="499">VCC</text>
+        <text class="t-pin" x="810" y="539">GND</text>
+        <text class="t-pin" x="990" y="459" text-anchor="end">COM</text>
+        <text class="t-pin" x="990" y="509" text-anchor="end">NO</text>
+        <text class="t-pin" x="990" y="549" text-anchor="end">NC</text>
+        <text class="t-title" x="900" y="490" text-anchor="middle">RELÉ</text>
+        <text class="t-sub" x="900" y="508" text-anchor="middle">5 V · 10 A 250 V~</text>
+        <circle class="pin" cx="800" cy="455" r="4"/><circle class="pin" cx="800" cy="495" r="4"/><circle class="pin" cx="800" cy="535" r="4"/>
+        <circle class="pin" cx="1000" cy="455" r="4"/><circle class="pin" cx="1000" cy="505" r="4"/><circle class="pin" cx="1000" cy="545" r="4" opacity="0.4"/>
 
         <!-- buzzer opcional -->
-        <rect class="blk-opt" x="800" y="500" width="200" height="72" rx="8"/>
-        <text class="t-pin" x="810" y="529">+</text>
-        <text class="t-pin" x="810" y="556">−</text>
-        <text class="t-title" x="925" y="534" text-anchor="middle">BUZZER</text>
-        <text class="t-sub" x="925" y="552" text-anchor="middle">opcional</text>
-        <circle class="pin" cx="800" cy="525" r="4"/><circle class="pin" cx="800" cy="552" r="4"/>
+        <rect class="blk-opt" x="800" y="600" width="200" height="72" rx="8"/>
+        <text class="t-pin" x="810" y="629">+</text>
+        <text class="t-pin" x="810" y="656">−</text>
+        <text class="t-title" x="925" y="634" text-anchor="middle">BUZZER</text>
+        <text class="t-sub" x="925" y="652" text-anchor="middle">opcional</text>
+        <circle class="pin" cx="800" cy="625" r="4"/><circle class="pin" cx="800" cy="652" r="4"/>
+
+        <!-- enchufe, interruptor y motor (110 V) -->
+        <rect class="blk" x="1030" y="320" width="100" height="36" rx="6"/>
+        <text class="t-pin" x="1080" y="342" text-anchor="middle">ENCHUFE</text>
+        <circle class="pin" cx="1055" cy="356" r="4"/><circle class="pin" cx="1105" cy="356" r="4"/>
+        <text class="t-sub" x="1047" y="374" text-anchor="end">F</text>
+        <text class="t-sub" x="1100" y="374" text-anchor="end">N</text>
+        <circle class="pin" cx="1055" cy="396" r="4"/><circle class="pin" cx="1055" cy="432" r="4"/>
+        <path class="w w-ink" d="M1055 432 L1076 400" style="stroke-width: 2.5"/>
+        <text class="t-sub" x="1064" y="452">interruptor</text>
+        <circle class="blk" cx="1080" cy="612" r="28"/>
+        <text class="t-title" x="1080" y="610" text-anchor="middle">M</text>
+        <text class="t-pin" x="1080" y="627" text-anchor="middle">~</text>
+        <circle class="pin" cx="1052" cy="612" r="4"/><circle class="pin" cx="1108" cy="612" r="4"/>
+        <text class="t-sub" x="1080" y="658" text-anchor="middle">motor 110 V</text>
       </svg>
     </div>
     <div class="legend">
@@ -462,8 +518,10 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
       <span><i style="background:var(--w-blue)"></i>SDA</span>
       <span><i style="background:var(--w-green)"></i>SCL</span>
       <span><i style="background:var(--w-purple)"></i>Pulsos del sensor</span>
+      <span><i style="background:var(--w-grey)"></i>Teclado</span>
       <span><i style="background:var(--w-yellow)"></i>Orden al relé</span>
-      <span><i style="background:var(--w-grey)"></i>Botón</span>
+      <span><i style="background:var(--w-fase)"></i>110 V: cable que corta el relé (fase)</span>
+      <span><i style="background:var(--w-neutro)"></i>110 V: el otro cable (neutro)</span>
     </div>
 
     <div class="table-wrap">
@@ -471,51 +529,53 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
         <thead><tr><th>Pieza</th><th>Pin de la pieza</th><th>Se conecta a</th></tr></thead>
         <tbody>
           <tr><td>Pantalla LCD I2C</td><td><code>GND · VCC · SDA · SCL</code></td><td><code>GND · 5V · A4 · A5</code> del Arduino</td></tr>
+          <tr><td>Teclado: PARAR · OK · SUBIR · BAJAR</td><td>una pata de cada botón</td><td><code>D3 · D4 · D5 · D6</code></td></tr>
+          <tr><td>Teclado: CONTAR · ENTREGAR</td><td>una pata de cada botón</td><td><code>D8 · D9</code></td></tr>
+          <tr><td>Teclado: los 6 botones</td><td>la otra pata, unidas en cadena con un solo cable</td><td><code>GND</code></td></tr>
+          <tr><td>Sensor del hopper</td><td><code>SEÑAL · GND · V+</code></td><td><code>D2 · GND</code> · 5 V o 12 V (*)</td></tr>
           <tr><td>Relé (lado Arduino)</td><td><code>VCC · GND · IN</code></td><td><code>5V · GND · D7</code></td></tr>
-          <tr><td>Relé (lado motor)</td><td><code>COM · NO</code></td><td><code>+</code> de la fuente · <code>+</code> del motor</td></tr>
-          <tr><td>Motor del hopper</td><td><code>−</code></td><td><code>GND</code> de la fuente</td></tr>
-          <tr><td>Sensor del hopper</td><td><code>SEÑAL · GND</code></td><td><code>D2 · GND</code></td></tr>
-          <tr><td>Botón arcade</td><td>las dos patas del pulsador (<code>NO</code> y <code>COM</code>)</td><td><code>D4 · GND</code></td></tr>
-          <tr><td>Convertidor (entrada)</td><td><code>IN+ · IN−</code></td><td><code>+ · GND</code> de la fuente</td></tr>
+          <tr><td>Relé (lado 110 V)</td><td><code>COM · NO</code></td><td>cable que viene del interruptor · cable que sigue al motor</td></tr>
+          <tr><td>Cable del motor (110 V)</td><td>el otro de sus dos hilos</td><td>sigue entero, directo al enchufe</td></tr>
+          <tr><td>Adaptador 12 V</td><td><code>+ · −</code></td><td><code>IN+ · IN−</code> del convertidor</td></tr>
           <tr><td>Convertidor (salida, 7,5 V)</td><td><code>OUT+ · OUT−</code></td><td><code>VIN · GND</code></td></tr>
-          <tr><td>Opcional: botones Subir / Bajar</td><td>cada uno a GND</td><td><code>D5 · D6</code></td></tr>
-          <tr><td>Opcional: buzzer</td><td><code>+ · −</code></td><td><code>D8 · GND</code></td></tr>
+          <tr><td>Opcional: buzzer</td><td><code>+ · −</code></td><td><code>D10 · GND</code></td></tr>
         </tbody>
       </table>
     </div>
 
     <ul class="warns">
-      <li><strong>Mira la etiqueta del motor del hopper</strong> antes de comprar la fuente: si dice 24 V, la fuente es de 24 V. El convertidor igual baja a 7,5 V para el Arduino.</li>
-      <li><strong>Ajusta el convertidor antes de conectarlo al Arduino.</strong> Conecta solo la fuente, gira el tornillito azul hasta que el display marque 7,5 y después sí conectas VIN.</li>
-      <li><strong>* Sensor:</strong> se alimenta con lo que pida el hopper. Si su señal sale con más de 5 V, pon un divisor (10 kΩ de la señal a D2 y 4,7 kΩ de D2 a GND) y cambia <code>SENSOR_PULLUP</code> a 0.</li>
-      <li><strong>Diodo 1N4007 en el motor</strong> (raya hacia el +). Evita chispas en el relé y que el Arduino se reinicie cuando el motor arranca.</li>
+      <li><strong>El motor es de 110 V. NO le pongas el diodo 1N4007</strong> que salía en la versión anterior: en corriente alterna hace un corto. El relé corta solo <em>uno</em> de los dos hilos del cable del motor; el otro sigue entero. Trabaja siempre con el enchufe desconectado.</li>
+      <li><strong>Aísla los tornillos COM y NO del relé</strong> (termoencogible o cinta) y amarra los cables de 110 V lejos de los del Arduino. Que el relé diga 10A 250VAC encima.</li>
+      <li><strong>Si el Arduino se reinicia o la pantalla muestra letras raras cuando el motor para:</strong> pon un snubber RC (100 Ω + 100 nF X2 en serie) entre COM y NO, o cambia el relé por uno de estado sólido (SSR). El programa igual redibuja la pantalla cada 5 s.</li>
+      <li><strong>Ajusta el convertidor antes de conectarlo al Arduino.</strong> Conecta solo el adaptador, gira el tornillito azul hasta que el display marque 7,5 y después sí conectas VIN.</li>
+      <li><strong>* Sensor:</strong> el conector de 4 pines no trae marcas. Identifica V+, GND y SEÑAL con el multímetro (pasos en el README). Si la señal sale con más de 5 V, pon un divisor (10 kΩ de la señal a D2 y 4,7 kΩ de D2 a GND) y cambia <code>SENSOR_PULLUP</code> a 0.</li>
     </ul>
   </section>
 
   <section class="block" id="uso">
     <div class="section-head">
       <h2>Cómo se usa</h2>
-      <p>Un solo botón: <kbd>clic</kbd> para pasar a la siguiente opción o sumar, <kbd>mantener 1 s</kbd> para aceptar o arrancar. Con el motor andando, cualquier toque lo para.</p>
+      <p><kbd>CONTAR</kbd> y <kbd>ENTREGAR</kbd> van directo a cada función. <kbd>▲ SUBIR</kbd> y <kbd>▼ BAJAR</kbd> cambian la opción, la moneda o el monto. <kbd>OK</kbd> acepta y arranca. <kbd>PARAR</kbd> vuelve atrás. Con el motor andando, cualquier botón lo para.</p>
     </div>
     <div class="cols">
       <div class="card">
         <h3>Contar</h3>
         <ol>
-          <li>En <code>1.Contar monedas</code>, mantén.</li>
-          <li>Da clic hasta tu moneda (<code>$100</code>, <code>$200</code>, <code>$500</code>, <code>$1000</code>) y mantén.</li>
-          <li>Echa todas las monedas de ese tipo en la tolva y mantén.</li>
+          <li>Pulsa <kbd>CONTAR</kbd>.</li>
+          <li>Con <kbd>▲</kbd> <kbd>▼</kbd> elige la moneda (<code>$100</code>, <code>$200</code>, <code>$500</code>, <code>$1000</code>) y pulsa <kbd>OK</kbd>.</li>
+          <li>Echa todas las monedas de ese tipo en la tolva y pulsa <kbd>OK</kbd>.</li>
           <li>El hopper las saca contando. Para solo 3 s después de la última.</li>
-          <li>La pantalla muestra cuántas, el total y lo acumulado. Mantén para otra tanda.</li>
+          <li>La pantalla muestra cuántas, el total y lo acumulado. <kbd>OK</kbd> = otra tanda, <kbd>PARAR</kbd> = menú.</li>
         </ol>
       </div>
       <div class="card">
         <h3>Entregar un monto</h3>
         <ol>
-          <li>En <code>2.Entregar monto</code>, mantén y elige la moneda.</li>
-          <li>Cada clic suma: de $1.000 en $1.000 hasta $10.000, luego de $5.000 hasta $50.000 y luego de $10.000.</li>
-          <li>Mantén, carga el hopper y mantén otra vez.</li>
-          <li>Para justo en la moneda que completa el monto. Si se acaba, dice <code>Faltan X mon</code>: recarga y mantén para seguir.</li>
-          <li>Al terminar, mantener repite el mismo monto (sirve para armar bolsas).</li>
+          <li>Pulsa <kbd>ENTREGAR</kbd>, elige la moneda con <kbd>▲</kbd> <kbd>▼</kbd> y pulsa <kbd>OK</kbd>.</li>
+          <li>Pon el monto con <kbd>▲</kbd> <kbd>▼</kbd>: cada toque suma o resta $1.000. Si lo mantienes corre solo, y a los 2 s va de $10.000 en $10.000. Arranca en $20.000.</li>
+          <li><kbd>OK</kbd>, carga el hopper y <kbd>OK</kbd> otra vez.</li>
+          <li>Para justo en la moneda que completa el monto. Si se acaba, dice <code>Faltan X mon</code>: recarga y pulsa <kbd>OK</kbd> para seguir.</li>
+          <li>Al terminar, <kbd>OK</kbd> repite el mismo monto (sirve para armar bolsas).</li>
         </ol>
       </div>
       <div class="card">
@@ -550,8 +610,8 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
           <tr><td>Tapa</td><td class="num">1</td><td class="num">30 × 26</td><td>Hueco redondo de Ø 15 para la tolva</td></tr>
           <tr><td>Laterales</td><td class="num">2</td><td class="num">35,6 × 26</td><td>El izquierdo conviene hacerlo puerta con bisagras: por ahí se llega a la electrónica</td></tr>
           <tr><td>Placa de la electrónica</td><td class="num">1</td><td class="num">18 × 11,5</td><td>Vertical sobre la repisa, a la izquierda del hopper. Ahí van Arduino, relé, convertidor y protoboard mirando a la puerta</td></tr>
-          <tr><td>Frente</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Ventana de 7,2 × 2,6 para la LCD, hueco del botón (mide la rosca, suele ser 28 o 33 mm) y boca del cajón de 22 × 9 abajo</td></tr>
-          <tr><td>Trasera</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Hueco de 1,8 × 1,6 frente al USB del Arduino y hueco para el jack de la fuente</td></tr>
+          <tr><td>Frente</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Ventana de 7,2 × 2,6 para la LCD centrada arriba (a 32 cm del piso). Seis huecos para los botones en dos filas de 3, a 9 cm entre centros: fila de arriba a 26,2 cm y de abajo a 19,6 cm del piso (mide la rosca de tus botones: suele ser de 28 o 33 mm). Boca del cajón de 22 × 9 abajo</td></tr>
+          <tr><td>Trasera</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Hueco de 1,8 × 1,6 frente al USB del Arduino, hueco para el jack del adaptador 12 V, hueco rectangular para el interruptor (mide el tuyo; los pequeños son de 1,3 × 1,9) y un pasacable para el cable de 110 V</td></tr>
           <tr><td>Repisa</td><td class="num">1</td><td class="num">27,6 × 17,6</td><td>A 12 cm del piso, pegada atrás. Deja 6 cm libres adelante para que caigan las monedas</td></tr>
           <tr><td>Cajón</td><td class="num">1</td><td class="num">21 × 19 × 8,5</td><td>Frente de 21,6 × 8,6 con manija</td></tr>
           <tr><td>Rampa</td><td class="num">1</td><td class="num">4 × 16</td><td>Lámina de aluminio o PVC doblada en U, de la salida del hopper al hueco de la repisa</td></tr>
@@ -561,7 +621,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     </div>
   </section>
 
-  <p class="foot">Programa: <code>contador_monedas/contador_monedas.ino</code> · Pruebas: <code>pruebas/escaner_i2c</code> y <code>pruebas/prueba_hardware</code> · Guía paso a paso: <code>README.md</code></p>
+  <p class="foot">Teclado: 6 botones arcade (mínimo 4) · Programa: <code>contador_monedas/contador_monedas.ino</code> · Pruebas: <code>pruebas/escaner_i2c</code> y <code>pruebas/prueba_hardware</code> · Guía paso a paso: <code>README.md</code></p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -593,24 +653,18 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   }
 
   var lcdEls = [$('#lcd1'), $('#lcd2')];
-  var lcdText = [pad16('1.Contar monedas'), pad16('Clic=sig Sost=OK')];
+  var lcdText = [pad16('1.Contar monedas'), pad16('Total $0')];
   var lcdCanvas = null, lcdCtx = null, lcdTex = null;
   var cycleTimer = null;
 
   function setLCD(a, b) {
-    lcdText = [pad16(a), pad16(b)];
+    a = pad16(a); b = pad16(b);
+    if (a === lcdText[0] && b === lcdText[1] && lcdEls[0].textContent === a) return;
+    lcdText = [a, b];
     lcdEls[0].textContent = lcdText[0];
     lcdEls[1].textContent = lcdText[1];
     drawLCD();
   }
-  function cycleLCD(line1, options) {
-    clearInterval(cycleTimer);
-    var i = 0;
-    setLCD(line1, options[0]);
-    cycleTimer = setInterval(function () { i = (i + 1) % options.length; setLCD(line1, options[i]); }, 2000);
-  }
-  function stopCycle() { clearInterval(cycleTimer); cycleTimer = null; }
-
   function drawLCD() {
     if (!lcdCtx) return;
     var W = lcdCanvas.width, H = lcdCanvas.height;
@@ -638,30 +692,27 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* =============== estado del panel =============== */
   var motorDot = $('#motor-dot'), motorTxt = $('#motor-txt'), countTxt = $('#count-txt');
-  var btnContar = $('#btn-contar'), btnEntregar = $('#btn-entregar'), selMonto = $('#monto'), simNote = $('#sim-note');
+  var btnContar = $('#btn-contar'), btnEntregar = $('#btn-entregar'), simNote = $('#sim-note');
+  var keyEls = {};
+  document.querySelectorAll('#keypad .key').forEach(function (b) { keyEls[b.dataset.key] = b; });
   var den = 500;
-  var acumulado = { 100: 0, 200: 0, 500: 0, 1000: 0 };
-
-  function updateNote() {
-    var m = Number(selMonto.value);
-    simNote.textContent = 'Con $' + miles(den) + ', ' + pesos(m) + ' son ' + (m / den) + ' monedas.';
-  }
-  document.querySelectorAll('input[name="den"]').forEach(function (r) {
-    r.addEventListener('change', function () { den = Number(r.value); updateNote(); if (window.__maqueta) window.__maqueta.setDen(den); });
-  });
-  selMonto.addEventListener('change', updateNote);
-  updateNote();
 
   function setMotorUI(on) {
     motorDot.classList.toggle('on', on);
     motorTxt.textContent = on ? 'Motor andando' : 'Motor apagado';
   }
-  function setCountUI(n) { countTxt.textContent = 'Sensor: ' + n + (n === 1 ? ' moneda' : ' monedas'); }
+  var shownCount = -1;
+  function setCountUI(n) {
+    if (n === shownCount) return;
+    shownCount = n;
+    countTxt.textContent = 'Sensor: ' + n + (n === 1 ? ' moneda' : ' monedas');
+  }
 
   var status = $('#viewer-status');
   if (!window.THREE || !THREE.OrbitControls) {
     status.textContent = 'No se pudo cargar el visor 3D. Revisa la conexión a internet y recarga la página.';
     btnContar.disabled = true; btnEntregar.disabled = true;
+    Object.keys(keyEls).forEach(function (k) { keyEls[k].disabled = true; });
     return;
   }
 
@@ -808,22 +859,30 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   function circlePath(x, y, r) { var p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); return p; }
   var extr = { depth: T, bevelEnabled: false };
 
-  // frente: muesca abajo para el cajon, ventana LCD, boton y botones opcionales
-  var LCD = { x: -4.5, y: 31 }, BTN = { x: 8, y: 31 };
+  // frente: muesca abajo para el cajon, ventana LCD y los 6 botones del teclado
+  var LCD = { x: 0, y: 32 };
+  var KEYS = [
+    { k: 'contar', x: -9, y: 26.2, color: 0x2458d8, label: 'CONTAR', pin: 8 },
+    { k: 'subir', x: 0, y: 26.2, color: 0xf1f1ee, label: 'SUBIR', arrow: 1, pin: 5 },
+    { k: 'entregar', x: 9, y: 26.2, color: 0xf2c014, label: 'ENTREGAR', pin: 9 },
+    { k: 'parar', x: -9, y: 19.6, color: 0xd12a2a, label: 'PARAR', pin: 3 },
+    { k: 'bajar', x: 0, y: 19.6, color: 0xf1f1ee, label: 'BAJAR', arrow: -1, pin: 6 },
+    { k: 'ok', x: 9, y: 19.6, color: 0x27a046, label: 'OK', pin: 4 }
+  ];
   var front = new THREE.Shape();
   front.moveTo(fx0, fy0); front.lineTo(-11, fy0); front.lineTo(-11, 10.2); front.lineTo(11, 10.2); front.lineTo(11, fy0);
   front.lineTo(fx1, fy0); front.lineTo(fx1, fy1); front.lineTo(fx0, fy1); front.lineTo(fx0, fy0);
   front.holes.push(rectPath(new THREE.Path(), LCD.x - 3.6, LCD.y - 1.3, LCD.x + 3.6, LCD.y + 1.3));
-  front.holes.push(circlePath(BTN.x, BTN.y, 1.5));
-  front.holes.push(circlePath(5.5, 26.4, 0.6));
-  front.holes.push(circlePath(10.5, 26.4, 0.6));
+  KEYS.forEach(function (b) { front.holes.push(circlePath(b.x, b.y, 1.5)); });
   walls.front = mesh(new THREE.ExtrudeGeometry(front, extr), matWallShape, 0, 0, D / 2 - T);
 
-  // trasera: hueco USB y jack de la fuente
-  var USB = { x: -9.8, y: 19.7 }, JACK = { x: -11, y: 33 };
+  // trasera: hueco USB, jack del adaptador, interruptor de 110 V y pasacable
+  var USB = { x: -9.8, y: 19.7 }, JACK = { x: -11, y: 33 }, SW = { x: 5, y: 17 }, GROM = { x: 11.6, y: 17 };
   var back = rectPath(new THREE.Shape(), fx0, fy0, fx1, fy1);
   back.holes.push(rectPath(new THREE.Path(), USB.x - 0.9, USB.y - 0.8, USB.x + 0.9, USB.y + 0.8));
   back.holes.push(circlePath(JACK.x, JACK.y, 0.6));
+  back.holes.push(rectPath(new THREE.Path(), SW.x - 0.65, SW.y - 0.95, SW.x + 0.65, SW.y + 0.95));
+  back.holes.push(circlePath(GROM.x, GROM.y, 0.5));
   walls.back = mesh(new THREE.ExtrudeGeometry(back, extr), matWallShape, 0, 0, -D / 2);
 
   // tapa con el hueco de la tolva
@@ -838,11 +897,42 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   // textos grabados en el frente
   var t1 = textPlane('CONTADOR DE MONEDAS', 19, 1.5, { spacing: '6px' });
-  t1.position.set(0, 35.2, D / 2 + 0.02); scene.add(t1);
-  var t2 = textPlane('CLIC: siguiente   ·   SOSTENER: aceptar', 10, 0.75, { font: '"IBM Plex Sans", sans-serif', weight: '500', size: 0.56 });
-  t2.position.set(LCD.x, 28.1, D / 2 + 0.02); scene.add(t2);
-  var t3 = textPlane('▲  ▼  (opcional)', 7, 0.7, { font: '"IBM Plex Sans", sans-serif', weight: '500', size: 0.56, color: 'rgba(70,42,18,0.55)' });
-  t3.position.set(8, 25, D / 2 + 0.02); scene.add(t3);
+  t1.position.set(0, 35.5, D / 2 + 0.02); scene.add(t1);
+  // nombre grabado debajo de cada boton (las flechas se dibujan, no dependen de la fuente)
+  function keyLabel(text, arrow) {
+    var w = 6, h = 0.9, c = document.createElement('canvas');
+    c.width = 768; c.height = Math.round(768 * h / w);
+    var g = c.getContext('2d'), H2 = c.height;
+    g.fillStyle = 'rgba(70,42,18,0.88)';
+    g.font = '600 ' + Math.round(H2 * 0.66) + 'px "Chakra Petch", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if ('letterSpacing' in g) g.letterSpacing = '3px';
+    var tw = g.measureText(text).width, aw = arrow ? H2 * 0.62 : 0, gap = arrow ? H2 * 0.3 : 0;
+    var x0 = (c.width - tw - aw - gap) / 2;
+    if (arrow) {
+      var cy = H2 / 2, ah = aw * 0.8;
+      g.beginPath();
+      if (arrow > 0) { g.moveTo(x0, cy + ah / 2); g.lineTo(x0 + aw, cy + ah / 2); g.lineTo(x0 + aw / 2, cy - ah / 2); }
+      else { g.moveTo(x0, cy - ah / 2); g.lineTo(x0 + aw, cy - ah / 2); g.lineTo(x0 + aw / 2, cy + ah / 2); }
+      g.closePath(); g.fill();
+    }
+    g.textAlign = 'left';
+    g.fillText(text, x0 + aw + gap, H2 / 2 + H2 * 0.05);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+  }
+  var keyLabels = [];
+  function drawKeyLabels() {
+    keyLabels.forEach(function (m) { scene.remove(m); });
+    keyLabels = KEYS.map(function (b) {
+      var m = keyLabel(b.label, b.arrow);
+      m.position.set(b.x, b.y - 3.0, D / 2 + 0.02);
+      scene.add(m);
+      return m;
+    });
+  }
+  drawKeyLabels();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawKeyLabels);
 
   /* =============== cajon =============== */
   var drawer = new THREE.Group(); scene.add(drawer);
@@ -891,10 +981,20 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     res.rotation.z = Math.PI / 2;
   }
   box(1.2, 0.5, 0.6, M.white, 9.8, 3.95, 1.9, hopper);       // conector
-  cyl(3.0, 3.0, 6, M.darkGrey, 0, -4.3, 0, hopper, 32);       // motor
-  cyl(2.2, 2.2, 0.6, M.black, 0, -7.5, 0, hopper, 32);
-  box(0.4, 0.8, 0.2, M.alu, 1, -8, 0, hopper);
-  box(0.4, 0.8, 0.2, M.alu, -1, -8, 0, hopper);
+  // motor de 110 V (polo sombreado) con caja reductora de aluminio, como el de la foto
+  [-2.2, 1.6].forEach(function (x) { cyl(0.42, 0.42, 1.5, M.alu, x, -2.0, 0, hopper, 16); });
+  box(7.2, 1.5, 3.4, M.alu, -0.3, -3.4, 0, hopper);                       // caja reductora
+  (function () {
+    var c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    var g = c.getContext('2d'); g.fillStyle = '#1d1f22'; g.fillRect(0, 0, 256, 64);
+    for (var i = 0; i < 256; i += 6) { g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(i, 0, 2, 64); }
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    box(5.6, 1.4, 2.2, std(0xffffff, 0.5, 0.35, { map: t }), -0.6, -4.85, 0.3, hopper);   // laminas
+  })();
+  var coilTape = cyl(1.1, 1.1, 2.4, M.black, 1.4, -6.5, 0.3, hopper, 24); coilTape.rotation.x = Math.PI / 2;
+  var coilCu = cyl(1.13, 1.13, 0.7, std(0xb5622d, 0.35, 0.7), 1.4, -6.5, 0.3, hopper, 24); coilCu.rotation.x = Math.PI / 2;
+  var rotor = cyl(0.9, 0.9, 2.4, M.alu, -2.3, -6.1, 0.3, hopper, 24); rotor.rotation.x = Math.PI / 2;
+  var camM = cyl(0.6, 0.6, 0.8, M.white, -2.3, -6.1, 1.9, hopper, 16); camM.rotation.x = Math.PI / 2;
   hopper.updateMatrixWorld(true);
 
   // soportes de madera
@@ -925,7 +1025,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   var A2 = A.clone().addScaledVector(chuteUp, 0.3);
   var B2 = B.clone().addScaledVector(chuteUp, 0.3);
 
-  /* =============== pantalla y boton =============== */
+  /* =============== pantalla y teclado =============== */
   box(8.0, 3.6, 0.16, M.pcbGreen, LCD.x, LCD.y, D / 2 - T - 0.2);
   box(7.1, 2.4, 0.7, M.black, LCD.x, LCD.y, D / 2 - T + 0.2);
   box(4.2, 1.9, 1.0, M.black, LCD.x, LCD.y, D / 2 - T - 0.8);
@@ -939,15 +1039,26 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   drawLCD();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawLCD);
 
-  function zCyl(rt, rb, h, mat, x, y, z) { var m = cyl(rt, rb, h, mat, x, y, z, scene, 40); m.rotation.x = Math.PI / 2; return m; }
-  zCyl(2.3, 2.3, 0.45, M.white, BTN.x, BTN.y, D / 2 + 0.22);
-  var cap = zCyl(1.65, 1.75, 0.6, M.blueCap, BTN.x, BTN.y, D / 2 + 0.6);
-  var dome = mesh(new THREE.SphereGeometry(1.65, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.blueCap, BTN.x, BTN.y, D / 2 + 0.9);
-  dome.scale.set(1, 0.3, 1); dome.rotation.x = Math.PI / 2;
-  zCyl(1.45, 1.45, 3, M.white, BTN.x, BTN.y, D / 2 - T - 1.5);
-  box(1.6, 1.0, 1.9, M.black, BTN.x, BTN.y, D / 2 - T - 3.9);
-  zCyl(0.55, 0.55, 0.6, M.optional, 5.5, 26.4, D / 2 + 0.2);
-  zCyl(0.55, 0.55, 0.6, M.optional, 10.5, 26.4, D / 2 + 0.2);
+  function zCyl(rt, rb, h, mat, x, y, z, parent) { var m = cyl(rt, rb, h, mat, x, y, z, parent || scene, 40); m.rotation.x = Math.PI / 2; return m; }
+  var keyCaps = {}, pickables = [], keyParts = [];
+  var ringGeo = new THREE.TorusGeometry(1.95, 0.32, 12, 48);
+  var domeGeo = new THREE.SphereGeometry(1.6, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  KEYS.forEach(function (b) {
+    var mat = std(b.color, 0.35, 0.05);
+    var ring = mesh(ringGeo, mat, b.x, b.y, D / 2 + 0.2);
+    var bezel = zCyl(2.25, 2.25, 0.25, mat, b.x, b.y, D / 2 + 0.12);
+    var capG = new THREE.Group(); capG.position.set(b.x, b.y, D / 2); scene.add(capG);
+    var c = zCyl(1.6, 1.65, 0.7, mat, 0, 0, 0.45, capG);
+    var d = mesh(domeGeo, mat, 0, 0, 0.8, capG);
+    d.scale.set(1, 0.28, 1); d.rotation.x = Math.PI / 2;
+    var body = zCyl(1.45, 1.45, 3, M.white, b.x, b.y, D / 2 - T - 1.5);      // cuerpo con rosca
+    box(1.6, 1.0, 1.9, M.black, b.x, b.y, D / 2 - T - 3.9);                  // microswitch
+    box(0.3, 0.5, 0.45, M.alu, b.x + 0.45, b.y, D / 2 - T - 5.0);            // pata al pin
+    box(0.3, 0.5, 0.45, M.alu, b.x - 0.45, b.y, D / 2 - T - 5.0);            // pata a GND
+    keyCaps[b.k] = capG;
+    [ring, c, d].forEach(function (m) { m.userData.key = b.k; pickables.push(m); });
+    keyParts.push(ring, bezel, c, d, body);
+  });
 
   /* =============== electronica (placa junto a la puerta izquierda) =============== */
   var plate = box(0.9, 11.5, 18, matInner, -8.3, 19.75, -2.8);
@@ -974,6 +1085,8 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   var bb = board(8.2, 5.5, null, 18.6, 1.6);
   box(8.2, 5.5, 0.85, M.breadboard, 0, 0, 0.43, bb);
   box(8.0, 0.08, 0.02, M.red, 0, 2.35, 0.87, bb);
+  box(8.0, 0.08, 0.02, M.relayBlue, 0, 2.05, 0.87, bb);
+  box(8.0, 0.08, 0.02, M.red, 0, -2.05, 0.87, bb);
   box(8.0, 0.08, 0.02, M.relayBlue, 0, -2.35, 0.87, bb);
   box(8.0, 0.3, 0.03, std(0xd8d8d2, 0.7), 0, 0, 0.86, bb);
 
@@ -998,56 +1111,116 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* =============== cables =============== */
   function wire(points, color, radius) {
-    var curve = new THREE.CatmullRomCurve3(points);
-    var m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, radius || 0.1, 6, false), std(color, 0.55, 0));
+    var curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+    var m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(64, points.length * 24), radius || 0.1, 6, false), std(color, 0.55, 0));
     m.castShadow = true;
     scene.add(m);
     return m;
   }
   var V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+  var TERM_Z = D / 2 - T - 5.25;          // patas de los microswitch
+
+  // pines del Arduino (x en la placa). Header de arriba: GND, D13..D8 | D7..D0. Header de abajo: 5V, GND, GND, VIN | A0..A5
+  var HDR_TOP = { GND: -0.99, 8: 0.54, 9: 0.28, 7: 0.94, 6: 1.19, 5: 1.45, 4: 1.70, 3: 1.96, 2: 2.21 };
+  var HDR_BOT = { V5: -0.18, GND: 0.07, GND2: 0.33, VIN: 0.58, A4: 2.0, A5: 2.26 };
+  function pinTop(n) { return onBoard(ard, HDR_TOP[n], 2.4, 1.0); }
+  function pinBot(n) { return onBoard(ard, HDR_BOT[n], -2.4, 1.0); }
+  function railTop(x, plus) { return onBoard(bb, x, plus ? 2.35 : 2.05, 0.9); }   // rieles + y - de la protoboard
+
+  // Arduino 5V y GND -> rieles de abajo de la protoboard, y puentes a los de arriba
+  [[pinBot('V5'), onBoard(bb, -3.6, -2.05, 0.9), 0xd23f3f], [pinBot('GND'), onBoard(bb, -3.3, -2.35, 0.9), 0x222222]].forEach(function (w) {
+    wire([w[0], V(w[0].x - 0.8, w[0].y - 1.0, w[0].z + 0.5), V(w[1].x - 0.8, w[1].y - 0.9, w[1].z - 0.5), w[1]], w[2]);
+  });
+  [[-2.05, 2.35, 3.7, 0xd23f3f], [-2.35, 2.05, 3.4, 0x222222]].forEach(function (j) {
+    var a = onBoard(bb, j[2], j[0], 0.9), b = onBoard(bb, j[2], j[1], 0.9);
+    wire([a, a.clone().lerp(b, 0.5).add(V(-0.7, 0, 0)), b], j[3]);
+  });
+
+  // LCD -> A4, A5 y rieles de la protoboard (bajan pegados a la pared izquierda)
   var lcdBack = V(LCD.x, LCD.y - 0.95, D / 2 - T - 1.3);
-  [0xd23f3f, 0x222222, 0x2e6fd8, 0x23925a].forEach(function (c, i) {
-    var s = lcdBack.clone().add(V(-1.2 + i * 0.5, 0, 0));
-    var e = onBoard(ard, -1.0 + i * 0.4, -2.4, 1.0);
-    wire([s, V(s.x, 28, 9), V(-10.6, 26, 7.5), V(-11, 19, 0), V(e.x - 0.8, e.y - 0.9, e.z + 0.5), e], c);
+  [[0xd23f3f, railTop(-2.0, true)], [0x222222, railTop(-1.6, false)], [0x2e6fd8, pinBot('A4')], [0x23925a, pinBot('A5')]].forEach(function (w, i) {
+    var s = lcdBack.clone().add(V(-1.2 + i * 0.5, 0, 0)), e = w[1];
+    var near = i < 2 ? V(e.x - 1, e.y + 1, e.z) : V(e.x - 0.8, e.y - 0.9, e.z + 0.5);
+    wire([s, V(s.x, 29.8, 10.9), V(-12.4, 29.6 + i * 0.16, 10.8), V(-13.15, 27, 6), V(-13.1, 20, -1), near, e], w[0]);
   });
-  [0xc08f00, 0xd23f3f, 0x222222].forEach(function (c, i) {
-    var s = onBoard(rel, -2.2, -0.3 + i * 0.3, 0.9);
-    var e = onBoard(ard, 2.2 + i * 0.4, 2.4, 1.0);
-    wire([s, V(s.x - 1, s.y - 1, s.z + 1), V(e.x - 1, e.y + 1, e.z), e], c);
+
+  // teclado: un cable por boton hasta su pin + una cadena de GND que une la otra pata de los 6
+  var KEY_WIRE = { contar: 0x3f6fe0, subir: 0xeeeeee, entregar: 0xe6b422, parar: 0xd84a3a, bajar: 0x9aa1a8, ok: 0x2fa356 };
+  function harness(yb, e) {
+    return [V(-12.3, yb, 11.1), V(-12.75, yb + 0.15, 4), V(-12.6, yb + 0.2, -2.5), V(e.x - 1.3, e.y + 1.3, e.z), e];
+  }
+  KEYS.forEach(function (b, i) {
+    var yb = 23.0 + i * 0.16, top = b.y > 23;
+    var pts = [V(b.x + 0.45, b.y, TERM_Z), V(b.x + 1.6, b.y, 7.3), V(b.x + 1.95, b.y + (top ? -1.4 : 1.4), 10.4), V(b.x + 1.95, yb, 11.15)];
+    wire(pts.concat(harness(yb, pinTop(b.pin))), KEY_WIRE[b.k]);
   });
-  var mPos = hopper.localToWorld(V(1, -8.2, 0)), mNeg = hopper.localToWorld(V(-1, -8.2, 0));
-  [[mPos, 0xd23f3f, 0.4], [mNeg, 0x222222, -0.4]].forEach(function (w) {
-    var s = onBoard(rel, 1.75, w[2], 1.0);
-    wire([s, V(-11, 27, -7), V(-9, 28.2, -11.2), V(-3, 26.6, -11.4), V(w[0].x, 19, -11.2), w[0]], w[1], 0.16);
+  (function () {
+    var order = ['ok', 'bajar', 'parar', 'contar', 'subir', 'entregar'];
+    var by = {}; KEYS.forEach(function (b) { by[b.k] = b; });
+    var pts = [];
+    order.forEach(function (k, j) {
+      var b = by[k], gx = b.x - 0.45, dir = j < 3 ? 1 : -1;     // abajo va de derecha a izquierda, arriba al reves
+      pts.push(V(gx + 0.4 * dir, b.y - 0.75, TERM_Z - 0.05), V(gx, b.y, TERM_Z), V(gx - 0.4 * dir, b.y - 0.75, TERM_Z - 0.05));
+    });
+    var yb = 23.0 + 6 * 0.16, last = by.entregar;
+    pts.push(V(last.x + 1.4, last.y - 0.9, 7.3), V(last.x + 2.25, last.y - 2.2, 10.4), V(last.x + 2.25, yb, 11.15));
+    wire(pts.concat(harness(yb, pinTop('GND'))), 0x222222);
+  })();
+
+  // rele: IN <- D7 ; VCC y GND <- rieles de la protoboard
+  [[0xc08f00, pinTop(7)], [0xd23f3f, railTop(-3.6, true)], [0x222222, railTop(-3.2, false)]].forEach(function (w, i) {
+    var s = onBoard(rel, -2.2, -0.3 + i * 0.3, 0.9), e = w[1];
+    wire([s, V(s.x - 1.5, s.y - 1, s.z + 1), V(e.x - 1.5, e.y + 1.3, e.z), e], w[0]);
   });
+  // sensor: SEÑAL -> D2 ; GND y V+ -> protoboard (baja por detras del rele, lejos de los cables de 110 V)
   var sens = hopper.localToWorld(V(9.8, 3.95, 1.9));
-  [0x8a4fd1, 0x222222, 0xd23f3f].forEach(function (c, i) {
-    var e = onBoard(ard, -1.6 + i * 0.4, 2.4, 1.0);
-    wire([sens.clone().add(V(0, 0, i * 0.25)), V(12, 30, -6 + i * 0.3), V(4, 35, -10.6), V(-6, 31, -11.2), V(-9.6, 27, -10.8), V(e.x - 1, e.y + 1.5, e.z), e], c);
+  [[0x8a4fd1, pinTop(2)], [0x222222, railTop(-2.4, false)], [0xd23f3f, railTop(-2.8, true)]].forEach(function (w, i) {
+    var e = w[1];
+    wire([sens.clone().add(V(0, 0, i * 0.25)), V(12, 30, -6 + i * 0.3), V(4, 35.2, -10.6), V(-6, 33.6, -11.2), V(-10.0, 30.6, -11.0),
+      V(-11.0, 26, -11.3 + i * 0.12), V(-11.0, 22.2 - i * 0.12, -10.8), V(-11.0, 22.0 - i * 0.12, -4.8), V(e.x - 1, e.y + 1.1, e.z), e], w[0]);
   });
-  [0x9aa1a8, 0x222222].forEach(function (c, i) {
-    var s = V(BTN.x + (i ? 0.4 : -0.4), BTN.y, D / 2 - T - 4.8);
-    var e = onBoard(ard, 0.2 + i * 0.4, 2.4, 1.0);
-    wire([s, V(12, 32.5, 3), V(11.5, 35, -8.5), V(-4, 35, -10.8), V(-9.6, 27.5, -10.9), V(e.x - 1, e.y + 1.5, e.z), e], c);
-  });
+  // convertidor -> VIN, GND
   [[0xdb7f16, 0.25], [0x222222, -0.25]].forEach(function (w) {
     var s = onBoard(conv, -2.9, -0.9 + w[1], 0.9);
-    var e = onBoard(ard, 2.6 + (w[1] > 0 ? 0 : 0.4), -2.4, 1.0);
+    var e = pinBot(w[1] > 0 ? 'VIN' : 'GND2');
     wire([s, V(s.x - 1.2, s.y - 2, s.z - 0.5), V(e.x - 1.2, e.y - 1, e.z + 1.5), e], w[0], 0.12);
   });
+  // jack del adaptador 12 V -> convertidor
   var jackIn = V(JACK.x, JACK.y, -D / 2 + T + 0.4);
   [[0xd23f3f, 0.25], [0x222222, -0.25]].forEach(function (w) {
     var e = onBoard(conv, 2.8, -0.9 + w[1], 0.9);
-    wire([jackIn.clone().add(V(w[1], 0, 0)), V(-11.2, 31, -6), V(-11, 27, 3.5), V(e.x - 1, e.y + 1, e.z + 0.5), e], w[0], 0.13);
+    wire([jackIn.clone().add(V(w[1], 0, 0)), V(-11.6, 31, -6), V(-11.4, 27, 3.5), V(e.x - 1, e.y + 1, e.z + 0.5), e], w[0], 0.13);
   });
   zCyl(0.55, 0.55, 2.2, M.black, JACK.x, JACK.y, -D / 2 + 0.4);
 
-  /* =============== afuera: fuente y USB =============== */
-  var psu = box(11, 3.4, 5.5, M.psu, -8, 1.7, -25);
+  // 110 V: pasacable -> interruptor -> COM del rele ; NO del rele -> motor ; el otro hilo del motor -> pasacable
+  var FASE = 0x8f4515, NEUTRO = 0x1d7f86;
+  box(1.2, 1.8, 2.0, M.black, SW.x, SW.y, -D / 2 + T + 1.0);                     // cuerpo del interruptor
+  box(1.6, 2.3, 0.3, M.black, SW.x, SW.y, -D / 2 - 0.15);                        // marco
+  var rocker = box(1.05, 1.6, 0.35, std(0xc62828, 0.45, 0.05), SW.x, SW.y, -D / 2 - 0.4);
+  rocker.rotation.x = 0.18;
+  var gromet = mesh(new THREE.TorusGeometry(0.5, 0.16, 8, 24), M.black, GROM.x, GROM.y, -D / 2);
+  var swA = V(SW.x, SW.y - 0.5, -D / 2 + T + 2.05), swB = V(SW.x, SW.y + 0.5, -D / 2 + T + 2.05);
+  var gIn = V(GROM.x, GROM.y, -D / 2 + T + 0.2);
+  var com = onBoard(rel, 1.75, 0.0, 1.15), no = onBoard(rel, 1.75, -0.55, 1.15);
+  var mA = hopper.localToWorld(V(2.6, -6.5, -0.5)), mB = hopper.localToWorld(V(2.6, -6.5, 1.1));
+  wire([gIn, V(10.6, 16.0, -11.3), V(9.4, 15.6, -11.35), V(7.6, 15.9, -11.0), V(swA.x + 0.4, swA.y, swA.z + 0.5), swA], FASE, 0.17);
+  wire([swB, V(swB.x - 0.6, swB.y + 1.0, -10.9), V(-1, 21.0, -11.4), V(-5.4, 24.0, -11.4), V(-8.2, 27.2, -11.3), V(-10.9, 26.8, -9.0), V(-10.95, 25.0, -6.6), com], FASE, 0.17);
+  wire([no, V(-11.2, 24.3, -6.9), V(-11.1, 27.6, -9.6), V(-8.0, 28.4, -11.45), V(-3, 26.8, -11.5), V(mA.x - 0.5, 19, -11.3), V(mA.x + 0.4, mA.y + 0.4, mA.z - 1.2), mA], FASE, 0.17);
+  wire([mB, V(mB.x + 1.2, mB.y - 0.3, mB.z - 1.6), V(7.2, 14.4, -9.4), V(9.4, 14.2, -11.3), V(10.9, 16.0, -11.4), gIn.clone().add(V(0, 0.15, 0))], NEUTRO, 0.17);
+  // tornillos del rele: aislados
+  box(0.5, 1.5, 0.15, std(0xd23f3f, 0.6, 0, { transparent: true, opacity: 0.55 }), onBoard(rel, 1.75, -0.3, 1.2).x, 23.7, -6.25).rotation.y = -Math.PI / 2;
+
+  /* =============== afuera: adaptador 12 V, cable 110 V y USB =============== */
+  var adapter = box(4.4, 3.2, 5.2, M.psu, -13, 1.6, -26);
+  box(0.12, 1.4, 0.9, M.alu, -15.3, 1.9, -26.6); box(0.12, 1.4, 0.9, M.alu, -15.3, 1.9, -25.4);
   var psuTxt = textPlane('12 V', 3, 1.2, { color: 'rgba(235,235,235,0.9)', font: '"IBM Plex Mono", monospace', weight: '500' });
-  psuTxt.rotation.x = -Math.PI / 2; psuTxt.position.set(-8, 3.42, -25); scene.add(psuTxt);
-  wire([V(-8, 2.2, -22.2), V(-8.5, 3, -18), V(-10.5, 20, -16), V(JACK.x, JACK.y, -15.5), V(JACK.x, JACK.y, -D / 2 - 0.6)], 0x1b1d1f, 0.24);
+  psuTxt.rotation.x = -Math.PI / 2; psuTxt.position.set(-13, 3.22, -26); scene.add(psuTxt);
+  wire([V(-12, 1.6, -23.4), V(-11.5, 3, -19), V(-11, 20, -16), V(JACK.x, JACK.y, -15.5), V(JACK.x, JACK.y, -D / 2 - 0.6)], 0x1b1d1f, 0.24);
+  var plug = V(13, 0.75, -31);
+  box(2.2, 1.5, 3.0, M.black, plug.x, plug.y, plug.z);
+  box(0.9, 0.1, 1.6, M.alu, plug.x - 0.5, plug.y, plug.z - 2.1); box(0.9, 0.1, 1.6, M.alu, plug.x + 0.5, plug.y, plug.z - 2.1);
+  wire([V(GROM.x, GROM.y, -D / 2 - 0.3), V(GROM.x, GROM.y - 0.5, -16), V(12.5, 8, -21), V(13, 1.6, -26.5), V(plug.x, plug.y, plug.z + 1.5)], 0x1b1d1f, 0.24);
   box(1.6, 1.3, 3, M.usbBlue, USB.x, USB.y, -D / 2 - 0.9);
   var usbEnd = V(-26, 0.35, -34);
   wire([V(USB.x, USB.y, -D / 2 - 2.3), V(USB.x, USB.y - 1, -17), V(-18, 8, -23), V(-23, 1.5, -29), usbEnd], 0x2b62d9, 0.24);
@@ -1056,18 +1229,19 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   /* =============== etiquetas =============== */
   var tags = [
     { n: 1, name: 'Tolva', p: V(TOLVA.x, 41.2, TOLVA.z), inside: false },
-    { n: 2, name: 'Hopper', p: hopper.localToWorld(V(-7, 7, -6)), inside: true },
+    { n: 2, name: 'Hopper y motor 110 V', p: hopper.localToWorld(V(-7, 7, -6)), inside: true },
     { n: 3, name: 'Sensor de monedas', p: hopper.localToWorld(V(10.5, 4.6, 1)), inside: true },
     { n: 4, name: 'Rampa', p: A.clone().lerp(B, 0.55).add(V(0.5, 1.2, 0)), inside: true },
     { n: 5, name: 'Cajón', p: V(-6, 7.4, D / 2 + 1), inside: false, drawer: true },
-    { n: 6, name: 'Pantalla LCD', p: V(LCD.x - 2.5, LCD.y + 2.2, D / 2 + 0.3), inside: false },
-    { n: 7, name: 'Botón', p: V(BTN.x, BTN.y + 3, D / 2 + 0.8), inside: false },
+    { n: 6, name: 'Pantalla LCD', p: V(LCD.x + 4.4, LCD.y + 1.2, D / 2 + 0.3), inside: false },
+    { n: 7, name: 'Teclado', p: V(13.4, 23, D / 2 + 0.6), inside: false },
     { n: 8, name: 'Arduino UNO', p: onBoard(ard, 0.5, 0.3, 1.8), inside: true },
-    { n: 9, name: 'Relé', p: onBoard(rel, 0, 1.0, 2.0), inside: true },
+    { n: 9, name: 'Relé', p: onBoard(rel, -0.4, 1.0, 2.0), inside: true },
     { n: 10, name: 'Convertidor', p: onBoard(conv, 0, 1.6, 1.4), inside: true },
     { n: 11, name: 'Protoboard', p: onBoard(bb, 1.5, -1.2, 1.4), inside: true },
-    { n: 12, name: 'Fuente 12 V', p: V(-8, 5.2, -25), inside: false },
-    { n: 13, name: 'USB al PC', p: V(-24, 3.5, -31), inside: false }
+    { n: 12, name: 'Adaptador 12 V', p: V(-13, 4.4, -26), inside: false },
+    { n: 13, name: 'USB al PC', p: V(-24, 3.5, -31), inside: false },
+    { n: 14, name: 'Interruptor 110 V', p: V(SW.x, SW.y + 2.2, -D / 2 - 0.6), inside: false }
   ];
   tags.forEach(function (t) {
     var el = document.createElement('div');
@@ -1078,7 +1252,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     t.el = el;
   });
   var showTags = true;
-  var occluders = [walls.floor, walls.left, walls.right, walls.front, walls.back, walls.lid, plate, drawer.children[0]];
+  var occluders = [walls.floor, walls.left, walls.right, walls.front, walls.back, walls.lid, plate, drawer.children[0]].concat(keyParts);
   var mode = 'corte';
   var proj = new THREE.Vector3(), world = new THREE.Vector3(), dir = new THREE.Vector3();
   var ray = new THREE.Raycaster();
@@ -1168,14 +1342,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   var heights = {};
   var anims = [];         // animaciones activas
   var motorOn = false;
-  var busy = false;
-
-  function clearCoins() {
-    bowlPile.forEach(function (c) { c.parent && c.parent.remove(c); });
-    landed.forEach(function (c) { c.parent && c.parent.remove(c); });
-    anims.forEach(function (a) { a.coin.parent && a.coin.parent.remove(a.coin); });
-    bowlPile = []; landed = []; anims = []; heights = {};
-  }
+  var dropping = 0;       // monedas que todavia van cayendo por la tolva
   function bowlSpot(i) {
     var layer = Math.floor(i / 14), r = 5.6 * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;
     return V(Math.cos(a) * r, 2.0 + layer * 0.26 + Math.random() * 0.08, Math.sin(a) * r);
@@ -1193,6 +1360,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     coin.rotation.set(Math.random() * 3, Math.random() * 3, 0);
     coin.visible = false;
     scene.add(coin);
+    dropping++;
     var dur = 0.55 + Math.random() * 0.2;
     anims.push({
       coin: coin, t: -delay, update: function (dt) {
@@ -1208,6 +1376,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
           coin.position.copy(local);
           coin.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4);
           bowlPile.push(coin);
+          dropping--;
           return true;
         }
         return false;
@@ -1272,7 +1441,8 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     });
   }
 
-  /* =============== simulaciones =============== */
+  /* =============== el programa del Arduino, en pequeño =============== */
+  // Mismas pantallas y mismas reglas que contador_monedas.ino (tiempos acortados para la demo).
   var timers = [], simClock = 0;
   function after(sec, fn) { timers.push({ at: simClock + sec, fn: fn }); }
   function runTimers() {
@@ -1281,75 +1451,322 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     timers = timers.filter(function (t) { return t.at > simClock; });
     due.forEach(function (t) { t.fn(); });
   }
-  function setBusy(b) {
-    busy = b;
-    btnContar.disabled = b; btnEntregar.disabled = b;
-    document.querySelectorAll('input[name="den"]').forEach(function (r) { r.disabled = b; });
-  }
-  function setMotor(on) { motorOn = on; setMotorUI(on); }
   function closeDrawer() { drawerTarget = 0; $('#chk-cajon').checked = false; }
   function openDrawer() { drawerTarget = 14; $('#chk-cajon').checked = true; }
+  function setMotor(on) { motorOn = on; setMotorUI(on); }
 
-  function ejectSeries(n, onEach, onDone) {
-    var interval = Math.max(0.045, Math.min(0.26, 7 / n));
-    var k = 0;
-    (function next() {
-      if (k >= n) { after(0.75, onDone); return; }
-      k++;
-      var idx = k;
-      ejectOne(function () { onEach(idx); });
-      after(interval, next);
+  var DEN = [100, 200, 500, 1000];
+  var MENU = ['1.Contar monedas', '2.Entregar monto', '3.Ver totales', '4.Prueba hopper', '5.Borrar totales'];
+  var FIN_CONTEO = 1.5, ESPERA_PRIMERA = 3, ASENTAR = 0.6, PRUEBA_MAX = 20;
+  var E = { est: 'menu', op: 0, modo: 'contar', idx: 2, monto: 20000, objetivo: 0, contadas: 0, pulsos: 0,
+            cancelado: false, idxTot: 0, tEst: 0, msg: null, msgHasta: 0 };
+  var tot = [0, 0, 0, 0];
+  var run = 0;            // cambia cada vez que el motor se apaga: cancela lo pendiente
+  var tanda = 0;          // cambia cada vez que arranca: las monedas en el aire cuentan en su tanda
+  var ultimoPulso = 0, tMotorPrueba = 0;
+
+  function irA(est) { E.est = est; E.tEst = simClock; }
+  function fase(k) { return Math.floor((simClock - E.tEst) / 2) % k; }
+  function totalGeneral() { return tot.reduce(function (a, n, i) { return a + n * DEN[i]; }, 0); }
+  function trabajando() { return E.est === 'contando' || E.est === 'entregando'; }
+  function mensaje(a, b, seg) { E.msg = [a, b]; E.msgHasta = simClock + seg; }
+
+  function cambiarMoneda(i) {
+    E.idx = i;
+    var d = DEN[i];
+    if (d === den) return;
+    den = d;
+    bowlPile = bowlPile.map(function (c) {                       // las monedas del hopper cambian de tipo
+      var nc = makeCoin(d); nc.position.copy(c.position); nc.quaternion.copy(c.quaternion);
+      hopper.remove(c); hopper.add(nc); return nc;
+    });
+  }
+
+  // echar monedas a la tolva hasta tener n en el hopper
+  function cargar(n) {
+    var faltan = Math.min(70, n) - bowlPile.length - dropping;
+    for (var i = 0; i < faltan; i++) dropIntoHopper(i * 0.04);
+    return faltan > 0 ? faltan * 0.04 + 0.9 : 0;
+  }
+
+  function pulso(t) {
+    if (t !== tanda) return;
+    E.pulsos += (E.paso || 1);
+    if (E.modo === 'entregar' && E.pulsos > E.objetivo) E.pulsos = E.objetivo;
+    ultimoPulso = simClock;
+    if (E.est === 'entregando' && E.pulsos >= E.objetivo) pararMotor(false);   // la interrupcion lo apaga en la moneda justa
+  }
+
+  function arrancar() {
+    E.cancelado = false; tanda++; run++;
+    ultimoPulso = simClock;
+    setMotor(true); closeDrawer();
+  }
+  function iniciarConteo() {
+    E.modo = 'contar'; E.pulsos = 0; E.paso = 1;
+    if (bowlPile.length + dropping === 0) cargar(26 + Math.floor(Math.random() * 18));   // otra tanda
+    arrancar(); irA('contando');
+    var r = run, t = tanda;
+    (function sacar() {
+      if (r !== run) return;
+      if (bowlPile.length) {
+        ejectOne(function () { pulso(t); });
+        after(Math.max(0.07, Math.min(0.2, 5 / (bowlPile.length + 10))), sacar);
+      } else after(0.1, sacar);
+    })();
+  }
+  function iniciarEntrega(continuar) {
+    E.modo = 'entregar';
+    if (!continuar) E.pulsos = 0;
+    var faltan = E.objetivo - E.pulsos;
+    E.paso = Math.max(1, Math.ceil(faltan / 150));             // montos grandes: cada moneda dibujada vale varias
+    cargar(Math.ceil(faltan / E.paso) + 8);
+    arrancar(); irA('entregando');
+    var r = run, t = tanda, sacadas = 0, total = Math.ceil(faltan / E.paso);
+    (function sacar() {
+      if (r !== run || sacadas >= total) return;
+      if (bowlPile.length || dropping === 0) {
+        sacadas++;
+        ejectOne(function () { pulso(t); });
+        after(Math.max(0.06, Math.min(0.2, 7 / total)), sacar);
+      } else after(0.1, sacar);
+    })();
+  }
+  function pararMotor(porUsuario) {
+    setMotor(false); run++;
+    if (porUsuario) E.cancelado = true;
+    irA('asentando');
+    var r = run;
+    after(ASENTAR + 0.35, function () { if (r === run && E.est === 'asentando') finalizar(); });
+  }
+  function finalizar() {
+    E.contadas = E.pulsos;
+    if (E.modo === 'contar') { tot[E.idx] += E.contadas; irA('resConteo'); }
+    else irA('resEntrega');
+    openDrawer();
+  }
+  function vigilar() {
+    var quieto = simClock - ultimoPulso;
+    if (E.est === 'contando') {
+      if (quieto >= (E.pulsos === 0 ? ESPERA_PRIMERA : FIN_CONTEO) && dropping === 0 && !bowlPile.length) pararMotor(false);
+    }
+    if (E.est === 'prueba' && motorOn && simClock - tMotorPrueba > PRUEBA_MAX) motorPrueba(false);
+  }
+  function motorPrueba(on) {
+    run++; tanda++;
+    setMotor(on);
+    tMotorPrueba = simClock;
+    if (!on) return;
+    var r = run, t = tanda;
+    (function sacar() {
+      if (r !== run || !bowlPile.length) return;
+      ejectOne(function () { if (t === tanda) E.pulsos++; });
+      after(0.22, sacar);
     })();
   }
 
-  function simularConteo() {
-    if (busy) return;
-    stopCycle(); setBusy(true); clearCoins(); closeDrawer(); setCountUI(0);
-    var d = den, n = 26 + Math.floor(Math.random() * 18);
-    setLCD('Cargue mon $' + d, 'Sost = INICIAR');
-    for (var i = 0; i < n; i++) dropIntoHopper(i * 0.045);
-    after(n * 0.045 + 1.3, function () {
-      setLCD('Contando $' + d, monedasYMonto(0, 0));
-      setMotor(true);
-      ejectSeries(n, function (k) {
-        setCountUI(k);
-        setLCD('Contando $' + d, monedasYMonto(k, k * d));
-      }, function () {
-        after(1.2, function () {
-          setMotor(false);
-          acumulado[d] += n;
-          cycleLCD(n + ' x $' + d, ['Total ' + pesos(n * d), 'Acum. ' + pesos(acumulado[d] * d), 'Sost=otra tanda']);
-          openDrawer();
-          setBusy(false);
-        });
-      });
-    });
+  function manejar(t, rapida) {
+    if (t === 'contar' || t === 'entregar') {
+      if (motorOn) motorPrueba(false);
+      E.modo = t; irA('moneda'); return;
+    }
+    switch (E.est) {
+      case 'menu':
+        if (t === 'subir') E.op = (E.op + 4) % 5;
+        else if (t === 'bajar') E.op = (E.op + 1) % 5;
+        else if (t === 'ok') {
+          if (E.op === 0) { E.modo = 'contar'; irA('moneda'); }
+          else if (E.op === 1) { E.modo = 'entregar'; irA('moneda'); }
+          else if (E.op === 2) { E.idxTot = 0; irA('totales'); }
+          else if (E.op === 3) { E.pulsos = 0; cargar(12); irA('prueba'); }
+          else irA('borrar');
+        }
+        break;
+      case 'moneda':
+        if (t === 'subir') cambiarMoneda((E.idx + 1) % 4);
+        else if (t === 'bajar') cambiarMoneda((E.idx + 3) % 4);
+        else if (t === 'parar') irA('menu');
+        else if (t === 'ok') {
+          if (E.modo === 'contar') { clearLanded(); closeDrawer(); cargar(26 + Math.floor(Math.random() * 18)); irA('listo'); }
+          else { if (!E.monto || E.monto % DEN[E.idx]) E.monto = 20000; irA('monto'); }
+        }
+        break;
+      case 'monto': {
+        var paso = rapida ? 10000 : 1000;
+        if (t === 'subir') E.monto = Math.min(1000000, E.monto + paso);
+        else if (t === 'bajar') E.monto = E.monto > paso ? E.monto - paso : 0;
+        else if (t === 'parar') irA('moneda');
+        else if (t === 'ok' && E.monto > 0) {
+          E.objetivo = E.monto / DEN[E.idx];
+          clearLanded(); closeDrawer(); cargar(Math.min(E.objetivo, 60) + 8);
+          irA('listo');
+        }
+        break;
+      }
+      case 'listo':
+        if (t === 'ok') { if (E.modo === 'contar') iniciarConteo(); else iniciarEntrega(false); }
+        else if (t === 'parar') irA(E.modo === 'contar' ? 'moneda' : 'monto');
+        break;
+      case 'resConteo':
+        if (t === 'ok') iniciarConteo();
+        else if (t === 'parar') irA('menu');
+        break;
+      case 'resEntrega':
+        if (t === 'ok') iniciarEntrega(E.contadas < E.objetivo);
+        else if (t === 'parar') irA('menu');
+        break;
+      case 'totales':
+        if (t === 'subir') E.idxTot = (E.idxTot + 4) % 5;
+        else if (t === 'bajar') E.idxTot = (E.idxTot + 1) % 5;
+        else irA('menu');
+        break;
+      case 'prueba':
+        if (t === 'ok') motorPrueba(!motorOn);
+        else if (t === 'parar') { motorPrueba(false); irA('menu'); }
+        break;
+      case 'borrar':
+        if (t === 'ok') { tot = [0, 0, 0, 0]; mensaje('Totales', 'borrados', 1.5); }
+        if (t === 'ok' || t === 'parar') irA('menu');
+        break;
+    }
   }
 
-  function simularEntrega() {
-    if (busy) return;
-    var d = den, m = Number(selMonto.value), n = Math.floor(m / d);
-    stopCycle(); setBusy(true); clearCoins(); closeDrawer(); setCountUI(0);
-    setLCD('Cargue mon $' + d, montoYMonedas(m, n));
-    var load = Math.min(n + 12, 70);
-    for (var i = 0; i < load; i++) dropIntoHopper(i * 0.035);
-    after(load * 0.035 + 1.3, function () {
-      setLCD('Entregando $' + d, entregaLinea(0, n, d));
-      setMotor(true);
-      ejectSeries(n, function (k) {
-        setCountUI(k);
-        setLCD('Entregando $' + d, entregaLinea(k, n, d));
-        if (k === n) setMotor(false);
-      }, function () {
-        setMotor(false);
-        cycleLCD('Listo! ' + pesos(m), [n + ' monedas', 'Sost = repetir']);
-        openDrawer();
-        setBusy(false);
+  // lo que muestra la pantalla en cada estado (igual que actualizarPantalla() del Arduino)
+  function pantalla() {
+    if (simClock < E.msgHasta) return E.msg;
+    var d = DEN[E.idx], a = '', b = '';
+    switch (E.est) {
+      case 'menu': a = MENU[E.op]; b = 'Total ' + pesos(totalGeneral()); if (b.length > 16) b = 'Tot ' + pesos(totalGeneral()); break;
+      case 'moneda': a = E.modo === 'contar' ? 'Contar moneda:' : 'Entregar moneda:'; b = '   < $' + d + ' >'; break;
+      case 'monto': a = 'Monto en $' + d + ':'; b = E.monto === 0 ? '$0  use SUBIR' : montoYMonedas(E.monto, E.monto / d); break;
+      case 'listo': a = 'Cargue mon $' + d; b = (E.modo === 'entregar' && fase(2) === 0) ? montoYMonedas(E.monto, E.objetivo) : 'OK = INICIAR'; break;
+      case 'contando': a = 'Contando $' + d; b = monedasYMonto(E.pulsos, E.pulsos * d); break;
+      case 'entregando': a = 'Entregando $' + d; b = entregaLinea(E.pulsos, E.objetivo, d); break;
+      case 'asentando': return null;
+      case 'resConteo':
+        if (E.contadas === 0) { a = '0 monedas'; b = fase(2) === 0 ? 'Hopper vacio?' : 'OK=otra tanda'; }
+        else {
+          a = E.contadas + ' x $' + d;
+          var f = fase(3);
+          b = f === 0 ? 'Total ' + pesos(E.contadas * d) : f === 1 ? 'Acum. ' + pesos(tot[E.idx] * d) : 'OK=otra tanda';
+        }
+        break;
+      case 'resEntrega':
+        if (E.contadas >= E.objetivo) { a = 'Listo! ' + pesos(E.monto); b = fase(2) === 0 ? E.contadas + ' monedas' : 'OK = repetir'; }
+        else { a = 'Faltan ' + (E.objetivo - E.contadas) + ' mon'; b = fase(2) === 0 ? (E.cancelado ? 'Parado por usted' : 'Vacio o atasco') : 'OK = seguir'; }
+        break;
+      case 'totales':
+        if (E.idxTot < 4) { a = '$' + DEN[E.idxTot] + ': ' + tot[E.idxTot] + ' mon'; b = '= ' + pesos(tot[E.idxTot] * DEN[E.idxTot]); }
+        else { a = 'TOTAL GENERAL:'; b = '= ' + pesos(totalGeneral()); }
+        break;
+      case 'prueba': a = 'Pulsos: ' + E.pulsos; b = 'OK=motor: ' + (motorOn ? 'ON' : 'OFF'); break;
+      case 'borrar': a = 'Borrar totales?'; b = 'OK=SI PARAR=NO'; break;
+    }
+    return [a, b];
+  }
+  var lastNote = '';
+  function refrescar() {
+    vigilar();
+    var l = pantalla();
+    if (l) setLCD(l[0], l[1]);
+    setCountUI(E.pulsos);
+    var ocupado = trabajando() || E.est === 'asentando' || demo !== null;
+    btnContar.disabled = ocupado; btnEntregar.disabled = ocupado;
+    var note = 'Moneda: $' + miles(DEN[E.idx]) + ' · Monto: ' + pesos(E.monto) + ' = ' + miles(E.monto / DEN[E.idx]) + ' monedas';
+    if (note !== lastNote) { simNote.textContent = note; lastNote = note; }
+  }
+
+  // un toque de boton (del panel, de la maqueta o de la demo)
+  function hundir(k) {
+    var el = keyEls[k], cap = keyCaps[k];
+    if (el) { el.classList.add('down'); setTimeout(function () { el.classList.remove('down'); }, 150); }
+    if (cap) { cap.position.z = D / 2 - 0.3; setTimeout(function () { cap.position.z = D / 2; }, 150); }
+  }
+  function pulsar(k, rapida) {
+    hundir(k);
+    if (trabajando()) { pararMotor(true); return; }       // con el motor andando, cualquier boton lo para
+    if (E.est === 'asentando') return;
+    if (simClock < E.msgHasta) { E.msgHasta = 0; return; }
+    manejar(k, rapida);
+  }
+
+  // teclado del panel: SUBIR y BAJAR se repiten si se mantienen (como en el Arduino)
+  var hold = null;
+  function soltar() { if (hold) { clearTimeout(hold.t); hold = null; } }
+  Object.keys(keyEls).forEach(function (k) {
+    var el = keyEls[k];
+    el.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      cancelarDemo();
+      var corriendo = trabajando();
+      pulsar(k, false);
+      soltar();
+      if ((k === 'subir' || k === 'bajar') && !corriendo) {
+        var t0 = performance.now();
+        hold = { t: setTimeout(function rep() {
+          pulsar(k, performance.now() - t0 >= 2000);
+          hold.t = setTimeout(rep, 120);
+        }, 500) };
+      }
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { el.addEventListener(n, soltar); });
+    el.addEventListener('click', function (ev) { if (ev.detail === 0) { cancelarDemo(); pulsar(k, false); } });   // teclado del computador
+  });
+  window.addEventListener('blur', soltar);
+
+  // botones de la maqueta: se pueden tocar
+  var downAt = null, picker = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function capUnder(ev) {
+    var r = renderer.domElement.getBoundingClientRect();
+    ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+    picker.setFromCamera(ndc, camera);
+    var hit = picker.intersectObjects(pickables, false)[0];
+    if (!hit) return null;
+    if (mode !== 'rayos') {
+      var wallHit = picker.intersectObjects(occluders.filter(function (o) { return o.visible && o !== walls.front; }), false)[0];
+      if (wallHit && wallHit.distance < hit.distance) return null;
+    }
+    return hit.object.userData.key;
+  }
+  renderer.domElement.addEventListener('pointerdown', function (ev) { downAt = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+  renderer.domElement.addEventListener('pointerup', function (ev) {
+    if (!downAt) return;
+    var moved = Math.abs(ev.clientX - downAt.x) + Math.abs(ev.clientY - downAt.y), dt = performance.now() - downAt.t;
+    downAt = null;
+    if (moved > 6 || dt > 600) return;
+    var k = capUnder(ev);
+    if (k) { cancelarDemo(); pulsar(k, false); }
+  });
+  renderer.domElement.addEventListener('pointermove', function (ev) {
+    if (ev.buttons) return;
+    renderer.domElement.style.cursor = capUnder(ev) ? 'pointer' : '';
+  });
+
+  // demostraciones: aprietan los botones solas, paso a paso
+  var demo = null;
+  function cancelarDemo() { if (demo) { demo.cancel = true; demo = null; } }
+  function correrDemo(pasos) {
+    if (trabajando() || E.est === 'asentando') return;
+    cancelarDemo();
+    var d = { cancel: false }; demo = d;
+    var t = 0.2;
+    pasos.forEach(function (p, i) {
+      t += p[0];
+      after(t, function () {
+        if (d.cancel) return;
+        pulsar(p[1], false);
+        if (i === pasos.length - 1) demo = null;
       });
     });
   }
-  btnContar.addEventListener('click', simularConteo);
-  btnEntregar.addEventListener('click', simularEntrega);
+  btnContar.addEventListener('click', function () { correrDemo([[0, 'contar'], [1.2, 'ok'], [2.6, 'ok']]); });
+  btnEntregar.addEventListener('click', function () { correrDemo([[0, 'entregar'], [1.2, 'ok'], [1.4, 'ok'], [2.6, 'ok']]); });
+
+  function clearLanded() {
+    landed.forEach(function (c) { c.parent && c.parent.remove(c); });
+    landed = []; heights = {};
+  }
 
   // monedas de muestra para que la maqueta no arranque vacia
   (function seed() {
@@ -1360,17 +1777,6 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
       hopper.add(c); bowlPile.push(c);
     }
   })();
-
-  window.__maqueta = {
-    setDen: function (d) {
-      if (busy) return;
-      bowlPile.forEach(function (c) {
-        var nc = makeCoin(d); nc.position.copy(c.position); nc.quaternion.copy(c.quaternion);
-        hopper.remove(c); hopper.add(nc); c.userData.swap = nc;
-      });
-      bowlPile = bowlPile.map(function (c) { return c.userData.swap; });
-    }
-  };
 
   /* =============== tamano y bucle =============== */
   var vw = 1, vh = 1;
@@ -1389,9 +1795,10 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   var clock = new THREE.Clock();
   function frame() {
-    var dt = Math.min(clock.getDelta(), 0.05);
+    var dt = Math.min(clock.getDelta(), 0.1);
     simClock += dt;
     runTimers();
+    refrescar();
     if (camAnim) {
       camAnim.t = Math.min(1, camAnim.t + dt / 0.9);
       var e = camAnim.t < 0.5 ? 2 * camAnim.t * camAnim.t : 1 - Math.pow(-2 * camAnim.t + 2, 2) / 2;

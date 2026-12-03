@@ -1,7 +1,7 @@
 # Contador y dispensador de monedas con Arduino
 
 Cuenta y entrega monedas colombianas de **$100, $200, $500 y $1.000** usando un hopper, un Arduino UNO,
-una pantalla LCD 16×2 con I2C, un relé y un botón arcade.
+una pantalla LCD 16×2 con I2C, un relé y un **teclado de 6 botones arcade**.
 
 - **Contar:** eliges el tipo de moneda, echas todas las monedas de ese tipo y el hopper las saca una por una
   mientras el Arduino las cuenta. Muestra cuántas monedas son y cuánta plata hay. Cada tanda se va sumando
@@ -9,7 +9,55 @@ una pantalla LCD 16×2 con I2C, un relé y un botón arcade.
 - **Entregar:** eliges la moneda y el monto (por ejemplo $20.000) y el hopper entrega exactamente las monedas
   necesarias (40 monedas de $500, o 20 de $1.000, o 100 de $200...).
 
-![Componentes](docs/componentes.jpg)
+> **⚠️ El motor del hopper es de 110 V (corriente alterna).** En la versión anterior de esta guía decía que
+> se le pusiera un diodo 1N4007 al motor: **NO lo pongas.** Ese diodo es solo para motores de corriente
+> continua; en 110 V hace un corto. Lee la sección [Motor de 110 V](#motor-de-110-v) antes de conectarlo.
+
+| Componentes | Motor del hopper (110 V) | Tarjeta del sensor |
+|---|---|---|
+| ![Componentes](docs/componentes.jpg) | ![Motor](docs/motor_hopper.jpg) | ![Sensor](docs/sensor_hopper.jpg) |
+
+---
+
+## ¿Cuántos botones se necesitan?
+
+**6 botones arcade** (tú ya los tienes). Con **4** también funciona: PARAR, OK, SUBIR y BAJAR; CONTAR y
+ENTREGAR son atajos, y sin ellos se entra por el menú.
+
+```
+   ┌──────────────────────────────────────────┐
+   │           CONTADOR DE MONEDAS            │
+   │            ┌──────────────────┐          │
+   │            │ 1.Contar monedas │  ← LCD   │
+   │            │ Total $0         │          │
+   │            └──────────────────┘          │
+   │                                          │
+   │    (azul)       (blanco)     (amarillo)  │
+   │    CONTAR       ▲ SUBIR      ENTREGAR    │
+   │                                          │
+   │    (rojo)       (blanco)      (verde)    │
+   │    PARAR        ▼ BAJAR         OK       │
+   └──────────────────────────────────────────┘
+```
+
+| Botón | Pin | Qué hace |
+|---|---|---|
+| CONTAR | **D8** | Va directo a contar |
+| ▲ SUBIR | **D5** | Sube en el menú, cambia la moneda, suma $1.000 (mantenido: corre solo y a los 2 s va de $10.000) |
+| ENTREGAR | **D9** | Va directo a entregar |
+| PARAR | **D3** | Para el motor / vuelve atrás |
+| ▼ BAJAR | **D6** | Baja en el menú, cambia la moneda, resta $1.000 |
+| OK | **D4** | Acepta / arranca |
+
+Los colores son una sugerencia: usa los que tengas, pero que PARAR sea rojo y OK verde ayuda mucho.
+Con el motor andando, **cualquier** botón lo para.
+
+**Cómo se conecta cada botón:** el microswitch del botón arcade tiene 2 o 3 patas. Si tiene 3, usa
+**COM** y **NO** (la NC queda libre). Una pata va a su pin del Arduino y la otra a GND. La pata de GND de
+los 6 botones se une en cadena con un solo cable negro que va a un GND del Arduino. No llevan
+resistencias: el programa usa las resistencias internas del Arduino.
+
+---
 
 ## Archivos
 
@@ -17,57 +65,109 @@ una pantalla LCD 16×2 con I2C, un relé y un botón arcade.
 |---|---|
 | `contador_monedas/contador_monedas.ino` | El programa principal |
 | `pruebas/escaner_i2c/escaner_i2c.ino` | Encuentra la dirección de la pantalla LCD |
-| `pruebas/prueba_hardware/prueba_hardware.ino` | Prueba pantalla, botón, relé y sensor por separado |
-| `maqueta/maqueta_3d.html` | Maqueta 3D interactiva, diagrama de conexiones y medidas (ábrelo con el navegador) |
+| `pruebas/prueba_hardware/prueba_hardware.ino` | Prueba pantalla, los 6 botones, relé y sensor por separado |
+| `maqueta/maqueta_3d.html` | Maqueta 3D interactiva con el teclado funcionando, diagrama de conexiones y medidas (ábrelo con el navegador) |
 
 ---
 
 ## Conexiones
 
-> Todas las tierras (**GND**) van unidas: fuente, convertidor, Arduino, relé, sensor y botón.
-> Sin esa unión el Arduino no ve los pulsos del sensor.
+Hay dos partes que **no se tocan entre sí**:
+
+- **La electrónica** (5 V a 12 V): adaptador, convertidor, Arduino, LCD, teclado, sensor y la bobina del relé.
+  Todas sus tierras (**GND**) van unidas. Sin esa unión el Arduino no ve los pulsos del sensor.
+- **Los 110 V del motor**: enchufe, interruptor, contactos del relé y motor.
+
+El relé es el único puente entre las dos: su bobina la maneja el Arduino y sus contactos prenden el motor.
 
 | Pieza | Pin de la pieza | Se conecta a |
 |---|---|---|
 | Pantalla LCD I2C | GND · VCC · SDA · SCL | GND · 5V · **A4** · **A5** |
+| Botón PARAR · OK · SUBIR · BAJAR | una pata de cada uno | **D3** · **D4** · **D5** · **D6** |
+| Botón CONTAR · ENTREGAR | una pata de cada uno | **D8** · **D9** |
+| Los 6 botones | la otra pata, unidas en cadena | GND |
+| Sensor del hopper | SEÑAL · GND · V+ | **D2** · GND · 5 V o 12 V (ver [Sensor](#sensor-identificar-los-pines)) |
 | Relé (lado Arduino) | VCC · GND · IN | 5V · GND · **D7** |
-| Relé (lado motor) | COM · NO | + de la fuente · + del motor |
-| Motor del hopper | − | GND de la fuente |
-| Sensor del hopper | SEÑAL · GND | **D2** · GND |
-| Botón arcade | las dos patas del pulsador | **D4** · GND |
-| Convertidor DC-DC (entrada) | IN+ · IN− | + · GND de la fuente |
-| Convertidor DC-DC (salida 7,5 V) | OUT+ · OUT− | **VIN** · GND |
-| Opcional: botones Subir / Bajar | cada uno a GND | D5 · D6 |
-| Opcional: buzzer | + · − | D8 · GND |
+| Relé (lado 110 V) | COM · NO | hilo que viene del interruptor · hilo que sigue al motor |
+| Adaptador 12 V | + · − | IN+ · IN− del convertidor |
+| Convertidor DC-DC (salida 7,5 V) | OUT+ · OUT− | **VIN** · GND del Arduino |
+| Opcional: buzzer | + · − | **D10** · GND |
 
 ```
-POTENCIA
-  Fuente (+) ──┬───────────────────────────► COM ┐
-               │                                  RELÉ
-               │        (+) motor hopper ◄─── NO  ┘
-               │        (−) motor hopper ───► GND de la fuente
-               │        diodo 1N4007 entre (+) y (−) del motor, raya hacia el (+)
-               │
-               └──► IN+  CONVERTIDOR  OUT+ (7,5 V) ──► VIN del Arduino
-  Fuente (−) ─────► IN−               OUT−         ──► GND del Arduino
+ELECTRÓNICA
+  Adaptador 12 V (+) ──► IN+  CONVERTIDOR  OUT+ (7,5 V) ──► VIN del Arduino
+  Adaptador 12 V (−) ──► IN−               OUT−         ──► GND del Arduino
 
-SEÑALES (Arduino UNO)
-  A4  ──► SDA de la LCD           D2 ◄── SEÑAL del sensor del hopper
-  A5  ──► SCL de la LCD           D4 ◄── botón arcade (la otra pata a GND)
-  5V  ──► VCC de la LCD y relé    D7 ──► IN del relé
-  GND ──► GND de todo
+  A4  ──► SDA de la LCD           D2  ◄── SEÑAL del sensor del hopper
+  A5  ──► SCL de la LCD           D3  ◄── PARAR      D4 ◄── OK
+  5V  ──► VCC de LCD y relé       D5  ◄── SUBIR      D6 ◄── BAJAR
+  GND ──► GND de todo             D8  ◄── CONTAR     D9 ◄── ENTREGAR
+                                  D7  ──► IN del relé
+                                  D10 ──► buzzer (opcional)
+                                  (la otra pata de los 6 botones ──► GND)
+
+110 V  (trabaja SIEMPRE con el enchufe desconectado)
+  ENCHUFE ══ hilo 1 ══► INTERRUPTOR ══► COM ┐
+     ║                                       ├─ contactos del RELÉ
+     ║          MOTOR ◄══ hilo 1 ═══════ NO ─┘
+     ║            ▲
+     ╚═ hilo 2 ═══╝     (el hilo 2 no se corta)
 ```
 
-**Antes de conectar, ojo con esto:**
+---
 
-1. **Mira la etiqueta del motor del hopper.** Si dice 12 V, la fuente es de 12 V; si dice 24 V, de 24 V.
-   Que sea de 2 A o más.
-2. **Ajusta el convertidor ANTES de conectarlo al Arduino.** Conecta solo la fuente a IN+ / IN−, gira el
-   tornillito del potenciómetro azul hasta que el display marque **7.5** y después conectas OUT+ al VIN.
-3. **Sensor:** se alimenta con lo que pida el hopper. Si su señal sale con más de 5 V (mídelo con el
-   multímetro), pon un divisor: 10 kΩ de la señal a D2 y 4,7 kΩ de D2 a GND, y cambia `SENSOR_PULLUP` a `0`.
-4. **Diodo 1N4007 en paralelo con el motor** (la raya hacia el +). Evita chispas en el relé y que el Arduino
-   se reinicie cuando arranca el motor.
+## Motor de 110 V
+
+El motor del hopper es de corriente alterna (polo sombreado con caja reductora) y trae su propio cable
+con enchufe. El relé lo prende y lo apaga cortando **uno** de los dos hilos de ese cable.
+
+1. **Desenchufa** el motor. Todo lo que sigue se hace sin corriente.
+2. El cable es de dos hilos pegados. Sepáralos unos 20 cm por la ranura del medio, sin pelar el cobre.
+3. Corta **solo uno** de los dos hilos. Si una pata del enchufe es más ancha que la otra, corta el hilo que
+   va a la pata **angosta** (es la fase en un tomacorriente bien instalado).
+4. Pela 7 mm de cada punta. La punta que viene del enchufe va al interruptor, del interruptor sale un
+   tramo al **COM** del relé, y la punta que va al motor entra al **NO** del relé. El otro hilo sigue entero.
+5. Aprieta bien los tornillos, cubre el bornero del relé con termoencogible o cinta aislante y amarra el
+   cable a la madera con una abrazadera, para que un jalón no lo suelte de los tornillos.
+6. Que el relé diga **10A 250VAC** encima (los módulos azules normales lo dicen). El motor es pequeño.
+
+**Cuidados:**
+
+- **No pongas el diodo 1N4007.** Es solo para motores de corriente continua.
+- Atornilla el módulo del relé a la madera con separadores; no lo pongas sobre la protoboard ni lo toques
+  mientras esté enchufado: los tornillos de 110 V quedan a pocos milímetros de los pines del Arduino.
+- Lleva los cables de 110 V por un lado del gabinete y los del Arduino por el otro.
+- El interruptor de atrás apaga el motor aunque el Arduino se quede pegado.
+- Si el Arduino se reinicia o la pantalla muestra letras raras cuando el motor arranca o para, pon un
+  **snubber RC** entre COM y NO: una resistencia de 100 Ω (½ W) en serie con un condensador de 100 nF tipo
+  **X2** (de 275 V o más). Otra opción es cambiar el relé por un **relé de estado sólido (SSR)**.
+  El programa de todas formas redibuja la pantalla cada 5 segundos.
+
+---
+
+## Sensor: identificar los pines
+
+La tarjeta verde del sensor tiene un conector blanco de **4 pines sin marcas**. Hay que averiguar cuál es
+V+ (alimentación), GND y SEÑAL. Con el motor desenchufado y el multímetro:
+
+1. **Numera los pines** del 1 al 4 con un marcador.
+2. **GND:** voltea la tarjeta y mira las pistas de cobre. La pista más ancha, la que llega a varios
+   componentes, casi siempre es GND. Pon el multímetro en continuidad (el que pita) y busca qué pin del
+   conector pita con esa pista.
+3. **V+:** suele ser el pin que llega (a veces pasando por una resistencia) a la pata larga del LED verde y
+   del LED infrarrojo. Mide resistencia entre ese pin y GND: debe dar un valor, no 0 (si da 0 es un corto).
+4. **Prueba con 5 V:** conecta GND y V+ al GND y 5V del Arduino. Si el LED verde prende o cambia cuando pasas
+   una moneda por la ranura, funciona a 5 V. Si no hace nada, prueba con los 12 V del adaptador (solo
+   después de estar seguro de cuál es GND y cuál V+). Si algo se calienta, desconecta enseguida.
+5. **SEÑAL:** con la tarjeta alimentada, mide el voltaje de los otros dos pines contra GND mientras pasas
+   una moneda o un papel por la ranura. El que cambia (por ejemplo de 5 V a 0 V) es la SEÑAL → va a **D2**.
+6. Si la señal sube a más de 5 V (por ejemplo 12 V), **no la conectes directo**: pon un divisor (10 kΩ de
+   la señal a D2 y 4,7 kΩ de D2 a GND) y cambia `SENSOR_PULLUP` a `0`.
+7. Comprueba con `prueba_hardware` que cuente un pulso por cada moneda.
+
+**Plan B:** si la tarjeta no responde, pon en la salida del hopper un sensor infrarrojo de 5 V de los
+baratos (de ranura, tipo "sensor de velocidad H206", o de reflexión, tipo TCRT5000 / FC-51): VCC a 5V,
+GND a GND y la salida digital a D2. El programa funciona igual.
 
 ---
 
@@ -92,56 +192,60 @@ SEÑALES (Arduino UNO)
    Anota la dirección que sale: casi siempre `0x27` o `0x3F`.
 4. Si la pantalla prende pero no muestra letras, gira el tornillito azul de atrás (contraste).
 
-### 3. Probar botón, relé y sensor (sin motor todavía)
+### 3. Probar teclado, relé y sensor (sin 110 V todavía)
 
-1. Conecta el botón (D4 y GND), el relé (VCC, GND, IN→D7) y el sensor del hopper (SEÑAL→D2, GND).
+1. Conecta los 6 botones (cada uno a su pin y la cadena de GND), el relé (VCC, GND, IN→D7) y, si ya lo
+   identificaste, el sensor (SEÑAL→D2, GND, V+). **El motor sigue desenchufado y sin conectar al relé.**
 2. Abre `pruebas/prueba_hardware/prueba_hardware.ino`. Si tu LCD salió en `0x3F`, cámbialo en
    `LCD_DIRECCION`. Súbelo.
-3. Cada **clic** del botón debe hacer sonar el relé. Si prende cuando debería apagar, cambia
-   `RELE_ACTIVO_BAJO` a `0`.
-4. Pasa una moneda por el sensor con la mano y mira el Monitor Serie:
+3. Pulsa cada botón: la pantalla debe mostrar **su** nombre (`Btn:CONTAR`, `Btn:OK`...). Si sale otro,
+   esos dos cables están cruzados.
+4. **OK** hace sonar el "clic" del relé (prende/apaga) y **PARAR** lo apaga. Si prende cuando debería
+   apagar, cambia `RELE_ACTIVO_BAJO` a `0`.
+5. Pasa una moneda por el sensor con la mano y mira el Monitor Serie:
    - Si dice `Sensor en reposo: ALTO` y las monedas suman **bajadas** → deja `FLANCO_SENSOR FALLING`.
    - Si dice `Sensor en reposo: BAJO` y suman **subidas** → usa `FLANCO_SENSOR RISING`.
 
-### 4. Conectar el motor
+### 4. Conectar la alimentación y el motor
 
-1. Fuente + → COM del relé. NO del relé → + del motor. − del motor → GND de la fuente. Diodo en el motor.
-2. Ajusta el convertidor a 7,5 V (ver arriba) y conecta OUT+ → VIN, OUT− → GND.
-3. Con `prueba_hardware` todavía cargado, da clic: el motor debe arrancar y las monedas salir contándose.
-   Debe contar **un pulso por moneda**. Si cuenta dos, sube `ANTIRREBOTE_SENSOR_US` en el programa principal.
+1. Ajusta el convertidor **antes** de conectarlo al Arduino: conecta solo el adaptador a IN+ / IN−, gira el
+   tornillito del potenciómetro azul hasta que el display marque **7.5** y después conecta OUT+ → VIN y
+   OUT− → GND.
+2. Con el motor **desenchufado**, haz el corte del cable y conéctalo al relé y al interruptor como dice
+   [Motor de 110 V](#motor-de-110-v).
+3. Revisa que no haya cobre a la vista, enchufa el motor, prende el interruptor y, con `prueba_hardware`
+   todavía cargado, pulsa **OK**: el motor arranca y las monedas salen contándose. Debe contar **un pulso
+   por moneda**. Si cuenta dos, sube `ANTIRREBOTE_SENSOR_US` en el programa principal.
 
 ### 5. Cargar el programa principal
 
 1. Abre `contador_monedas/contador_monedas.ino`.
 2. Arriba, en **CONFIGURACIÓN**, pon lo que encontraste en las pruebas: `LCD_DIRECCION`,
-   `RELE_ACTIVO_BAJO`, `FLANCO_SENSOR`.
+   `RELE_ACTIVO_BAJO`, `FLANCO_SENSOR` y `SENSOR_PULLUP`.
 3. Súbelo. En la pantalla sale `CONTADOR MONEDAS` y luego el menú.
-4. Entra a **4.Prueba hopper**: cada clic prende o apaga el motor y la pantalla cuenta los pulsos.
-   Echa 10 monedas y verifica que diga 10.
+4. Entra a **4.Prueba hopper** (▼ hasta esa opción y OK): **OK** prende o apaga el motor y la pantalla
+   cuenta los pulsos. Echa 10 monedas y verifica que diga 10. **PARAR** sale.
 
 ---
 
 ## Cómo se usa
 
-**Un solo botón:**
-
-| Acción | Qué hace |
-|---|---|
-| Clic corto | Siguiente opción / sumar |
-| Mantener 1 segundo | Aceptar / arrancar |
-| Tocarlo con el motor andando | Parar |
-
-**Contar:** `1.Contar monedas` (mantener) → clic hasta tu moneda (mantener) → echa las monedas → mantener.
+**Contar:** `CONTAR` → con ▲ ▼ elige la moneda → `OK` → echa las monedas en la tolva → `OK`.
 Para solo 3 segundos después de la última moneda y muestra cantidad, total y acumulado.
-Mantener otra vez = contar otra tanda del mismo tipo.
+`OK` = contar otra tanda del mismo tipo. `PARAR` = volver al menú.
 
-**Entregar:** `2.Entregar monto` (mantener) → elige la moneda (mantener) → cada clic suma
-$1.000 hasta $10.000, luego $5.000 hasta $50.000 y luego $10.000 → mantener → carga el hopper → mantener.
-Para justo en la moneda que completa el monto. Si el hopper se queda sin monedas sale `Faltan X mon`:
-recarga y mantén para seguir. Al terminar, mantener repite el mismo monto (sirve para armar bolsas).
+**Entregar:** `ENTREGAR` → elige la moneda con ▲ ▼ → `OK` → pon el monto con ▲ ▼ (arranca en $20.000;
+cada toque ±$1.000; mantenido corre solo y a los 2 s va de $10.000 en $10.000) → `OK` → carga el hopper →
+`OK`. Para justo en la moneda que completa el monto. Si el hopper se queda sin monedas sale
+`Faltan X mon`: recarga y pulsa `OK` para seguir. Al terminar, `OK` repite el mismo monto (sirve para
+armar bolsas).
 
-**Otras opciones del menú:** `3.Ver totales` (lo contado por tipo y el total general),
-`4.Prueba hopper`, `5.Borrar totales`.
+**Menú** (▲ ▼ para moverse, `OK` para entrar, `PARAR` para volver): `1.Contar monedas`,
+`2.Entregar monto`, `3.Ver totales` (▲ ▼ pasan por cada moneda y el total general), `4.Prueba hopper`,
+`5.Borrar totales` (`OK` = sí, `PARAR` = no).
+
+En la maqueta 3D (`maqueta/maqueta_3d.html`) el teclado del panel funciona igual que el del Arduino:
+sirve para practicar antes de armarlo.
 
 **Desde el computador** (Monitor Serie a 9600 baudios, con "Nueva línea"):
 
@@ -155,10 +259,6 @@ recarga y mantén para seguir. Al terminar, mantener repite el mismo monto (sirv
 | `BORRAR` | Borrar los totales |
 | `?` | Ayuda |
 
-**Con 3 botones (opcional):** si agregas dos pulsadores en D5 (Subir) y D6 (Bajar), cambia
-`BOTONES_EXTRA` a `1`. Así Subir/Bajar mueven el menú y el monto de $1.000 en $1.000 (manteniendo,
-de $10.000 en $10.000), clic en el botón arcade acepta y mantenerlo vuelve atrás.
-
 ---
 
 ## Ajustes del programa
@@ -170,21 +270,26 @@ Todos están al principio de `contador_monedas.ino`:
 | `LCD_DIRECCION` | Dirección de la pantalla (`0x27` o `0x3F`) |
 | `RELE_ACTIVO_BAJO` | `1` si el relé se activa con LOW (lo normal), `0` si es al revés |
 | `FLANCO_SENSOR` | `FALLING` o `RISING` según el sensor |
-| `SENSOR_PULLUP` | `1` activa la resistencia interna del pin D2 |
-| `BOTONES_EXTRA` | `1` si agregas los botones Subir y Bajar |
+| `SENSOR_PULLUP` | `1` activa la resistencia interna del pin D2 (`0` si usas el divisor) |
 | `FIN_CONTEO_MS` | Cuánto espera sin monedas para dar por terminado el conteo (3000 = 3 s) |
 | `ATASCO_MS` | En una entrega, cuánto espera sin monedas antes de avisar vacío/atasco |
 | `ANTIRREBOTE_SENSOR_US` | Súbelo si una moneda cuenta doble |
+| `MONTO_INICIAL` | El monto que aparece la primera vez (20000) |
+| `PASO_MONTO` / `PASO_MONTO_RAPIDO` | Cuánto suma cada toque de ▲ ▼ (1000) y manteniendo (10000) |
+| `PIN_...` | Los pines de cada botón, si prefieres conectarlos en otro orden |
 
 ## Si algo falla
 
 | Problema | Qué revisar |
 |---|---|
 | La LCD prende pero no se ven letras | Contraste (tornillito de atrás) y `LCD_DIRECCION` |
-| No cuenta nada | GND común entre hopper y Arduino; probar `RISING` en vez de `FALLING` |
+| Un botón hace lo de otro | Cables cruzados: mira qué nombre sale en `prueba_hardware` |
+| Un botón no hace nada | Que su otra pata llegue a la cadena de GND; en microswitch de 3 patas, usar COM y NO |
+| No cuenta nada | GND común entre sensor y Arduino; pines del sensor bien identificados; probar `RISING` |
 | Cuenta doble | Subir `ANTIRREBOTE_SENSOR_US` (por ejemplo a 40000) |
 | Se detiene antes de terminar de contar | Subir `FIN_CONTEO_MS` |
-| El Arduino se reinicia al arrancar el motor | Diodo en el motor, cables del motor lejos de los de señal |
+| El Arduino se reinicia o la LCD muestra basura al arrancar o parar el motor | Snubber RC (100 Ω + 100 nF X2) entre COM y NO, o un SSR; cables de 110 V lejos de los de señal |
+| El relé suena pero el motor no arranca | Interruptor de atrás apagado; el hilo debe ir a **COM** y **NO** (no a NC) |
 | Salen monedas de más al entregar | El motor sigue girando por inercia; el programa avisa `Ojo: 1 de mas` |
 | Se atascan las monedas | Ajustar el disco o la guía del hopper al tamaño de la moneda |
 
