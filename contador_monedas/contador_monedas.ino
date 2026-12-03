@@ -245,7 +245,7 @@ const char *const MENU_TXT[N_MENU] = {
 Estado estado = E_MENU;
 Modo modo = M_CONTAR;
 byte opMenu = 0;
-byte idxMon = 2;                 // 0..3 = $100..$1000  (empieza en $500)
+byte idxMon = 1;                 // 0..3 = $100..$1000  (empieza en $200)
 unsigned long monto = MONTO_INICIAL;
 unsigned long objetivo = 0;      // monedas a entregar
 unsigned long contadas = 0;      // resultado de la ultima operacion
