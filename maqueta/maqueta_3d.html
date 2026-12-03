@@ -326,7 +326,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   <section class="block" id="piezas">
     <div class="section-head">
       <h2>Piezas</h2>
-      <p>Los números son los mismos de la maqueta. Casi todo ya lo tienes en la mesa; lo de madera y la rampa se hacen.</p>
+      <p>Los números son los mismos de la maqueta. La electrónica ya la tienes toda; lo de madera y la rampa se hacen. Sin protoboard: los cables van directos de pieza a pieza.</p>
     </div>
     <ol class="parts">
       <li><b class="n">1</b><strong>Tolva <span class="pill make">por hacer</span></strong><p>Embudo por donde se echan las monedas. Puede ser de acrílico, lámina o un embudo plástico grande cortado.</p></li>
@@ -338,51 +338,45 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
       <li><b class="n">7</b><strong>Teclado: 6 botones arcade <span class="pill have">ya los tienes</span></strong><p>Arriba CONTAR, ▲ SUBIR, ENTREGAR. Abajo PARAR, ▼ BAJAR, OK. Funciona con 4 (PARAR, OK, SUBIR, BAJAR): CONTAR y ENTREGAR son atajos.</p></li>
       <li><b class="n">8</b><strong>Arduino UNO <span class="pill have">ya lo tienes</span></strong><p>Va en una placa de madera junto a la puerta lateral, con el USB pegado al hueco de atrás para programarlo sin abrir.</p></li>
       <li><b class="n">9</b><strong>Relé 1 canal <span class="pill have">ya lo tienes</span></strong><p>Prende y apaga el motor de 110 V cortando uno de sus dos cables. Pin IN al D7. Debe decir 10A 250VAC encima.</p></li>
-      <li><b class="n">10</b><strong>Convertidor DC-DC <span class="pill have">ya lo tienes</span></strong><p>Baja los 12 V del adaptador a 7,5 V para el pin VIN del Arduino. Se ajusta antes de conectarlo.</p></li>
-      <li><b class="n">11</b><strong>Protoboard <span class="pill have">ya la tienes</span></strong><p>Para repartir 5 V y GND. Cuando todo funcione, se puede cambiar por una placa soldada.</p></li>
-      <li><b class="n">12</b><strong>Adaptador 12 V <span class="pill get">por conseguir</span></strong><p>Solo para la electrónica (Arduino, LCD, relé y sensor): el motor va directo a 110 V. Sirve uno de 9 a 12 V y 1 A, como el de un router viejo.</p></li>
-      <li><b class="n">13</b><strong>Cable USB <span class="pill have">ya lo tienes</span></strong><p>Al computador: para programar y para pedir montos desde el Monitor Serie.</p></li>
-      <li><b class="n">14</b><strong>Interruptor 110 V <span class="pill get">por conseguir</span></strong><p>Interruptor de balancín en la tapa de atrás, en el mismo cable que corta el relé: apaga el motor pase lo que pase con el Arduino.</p></li>
+      <li><b class="n">10</b><strong>Convertidor DC-DC <span class="pill have">ya lo tienes</span></strong><p>Baja el voltaje del adaptador a 7,5 V para el pin VIN del Arduino. Se ajusta antes de conectarlo. Sus tornillos de entrada sirven también para el sensor.</p></li>
+            <li><b class="n">11</b><strong>Adaptador 12 V <span class="pill have">ya lo tienes</span></strong><p>El DVE de 12 V y 1 A. Solo alimenta la electrónica; el motor va directo a 110 V. Es de transformador: sin carga puede marcar 15–17 V, por eso pasa por el convertidor. No lo conectes al jack del Arduino.</p></li>
+      <li><b class="n">12</b><strong>Cable USB <span class="pill have">ya lo tienes</span></strong><p>Al computador: para programar y para pedir montos desde el Monitor Serie.</p></li>
+      <li><b class="n">13</b><strong>Interruptor 110 V <span class="pill have">ya lo tienes</span></strong><p>El de balancín O/I, en la tapa de atrás y en el mismo hilo que corta el relé: apaga el motor pase lo que pase con el Arduino. Al lado debe decir 6A 250V o 10A 125V.</p></li>
     </ol>
   </section>
 
   <section class="block" id="conexiones">
     <div class="section-head">
       <h2>Conexiones</h2>
-      <p>Hay dos mundos que no se tocan: la electrónica de 5–12 V a la izquierda y los 110 V del motor a la derecha, dentro de la línea roja. El relé es el único puente entre los dos. Todas las tierras (⏚ GND) de la electrónica van unidas.</p>
+      <p>Sin protoboard: cada cable va directo de una pieza a otra. Para que alcancen los pines de 5 V y GND se usan también los dos del conector ICSP del Arduino y los tornillos del convertidor. Los 110 V del motor van aparte, dentro de la línea roja; el relé es el único puente entre los dos.</p>
     </div>
     <div class="diagram">
       <svg viewBox="0 0 1160 720" role="img" aria-labelledby="dg-title">
         <title id="dg-title">Diagrama de conexiones: adaptador, convertidor, LCD, Arduino, sensor, teclado, relé, buzzer y motor de 110 V</title>
-        <defs>
-          <g id="gnd"><path class="gnd" d="M0 0 V10 M-10 10 H10 M-6 14 H6 M-2 18 H2"/></g>
-        </defs>
 
         <!-- zona 110 V -->
         <rect class="zone" x="1010" y="286" width="145" height="392" rx="12"/>
         <text class="t-warn" x="1082" y="308" text-anchor="middle">110 V</text>
 
-        <!-- cables (debajo de los bloques) -->
+        <!-- cables (debajo de los bloques): cada uno va directo de pin a pin -->
         <path class="w w-red" d="M75 130 V200"/>
         <path class="w w-ink" d="M165 130 V200"/>
-        <path class="w w-orange" d="M210 230 H330 V110 H420"/>
-        <path class="w w-ink" d="M210 300 H250"/><use href="#gnd" x="250" y="300"/>
-        <path class="w w-ink" d="M420 150 H380"/><use href="#gnd" x="380" y="150"/>
-        <path class="w w-red" d="M420 190 H385"/><text class="t-net" x="378" y="194" text-anchor="end">5V</text>
-        <path class="w w-blue" d="M210 525 H330 V470 H420"/>
-        <path class="w w-green" d="M210 550 H350 V510 H420"/>
-        <path class="w w-red" d="M210 500 H250"/><text class="t-net" x="256" y="504">5V</text>
-        <path class="w w-ink" d="M210 475 H285"/><use href="#gnd" x="285" y="475"/>
-        <path class="w w-purple" d="M610 100 H700 V70 H800"/>
-        <path class="w w-ink" d="M800 100 H760"/><use href="#gnd" x="760" y="100"/>
-        <path class="w w-red w-dash" d="M800 130 H745"/><text class="t-net" x="738" y="134" text-anchor="end">5V o 12V *</text>
+        <path class="w w-orange" d="M210 230 H260 V110 H420"/>
+        <path class="w w-ink" d="M210 300 H300 V150 H420"/>
+        <path class="w w-ink" d="M210 475 H320 V190 H420"/>
+        <path class="w w-red" d="M210 500 H340 V230 H420"/>
+        <path class="w w-blue" d="M210 525 H370 V470 H420"/>
+        <path class="w w-green" d="M210 550 H390 V510 H420"/>
+        <path class="w w-purple" d="M610 100 H650 V70 H800"/>
+        <path class="w w-ink" d="M800 100 H752"/><text class="t-net" x="746" y="104" text-anchor="end">IN− conv.</text>
+        <path class="w w-red w-dash" d="M800 130 H752"/><text class="t-net" x="746" y="134" text-anchor="end">IN+ conv. *</text>
         <path class="w w-grey" d="M610 200 H800 M610 230 H800 M610 260 H800 M610 290 H800 M610 320 H800 M610 350 H800"/>
-        <path class="w w-ink" d="M800 385 H760"/><use href="#gnd" x="760" y="385"/>
+        <path class="w w-ink" d="M610 385 H800"/>
         <path class="w w-yellow" d="M610 455 H800"/>
-        <path class="w w-red" d="M800 495 H762"/><text class="t-net" x="756" y="499" text-anchor="end">5V</text>
-        <path class="w w-ink" d="M800 535 H770"/><use href="#gnd" x="770" y="535"/>
+        <path class="w w-red" d="M610 495 H800"/>
+        <path class="w w-ink" d="M610 535 H800"/>
         <path class="w w-grey w-dash" d="M610 625 H800"/>
-        <path class="w w-ink w-dash" d="M800 652 H770"/><use href="#gnd" x="770" y="652"/>
+        <path class="w w-ink w-dash" d="M800 652 H772"/><text class="t-net" x="766" y="656" text-anchor="end">GND teclado</text>
         <!-- 110 V -->
         <path class="w w-fase" d="M1055 356 V392"/>
         <path class="w w-fase" d="M1055 436 V455 H1000"/>
@@ -392,7 +386,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
         <!-- adaptador -->
         <rect class="blk" x="30" y="40" width="180" height="90" rx="8"/>
         <text class="t-title" x="120" y="72" text-anchor="middle">ADAPTADOR 12 V</text>
-        <text class="t-sub" x="120" y="90" text-anchor="middle">solo la electrónica</text>
+        <text class="t-sub" x="120" y="90" text-anchor="middle">DVE · 1 A · solo electrónica</text>
         <text class="t-pin" x="75" y="122" text-anchor="middle">+</text>
         <text class="t-pin" x="165" y="122" text-anchor="middle">GND</text>
         <circle class="pin" cx="75" cy="130" r="4"/><circle class="pin" cx="165" cy="130" r="4"/>
@@ -425,7 +419,8 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
         <text class="t-sub" x="500" y="335" text-anchor="middle">USB al computador</text>
         <text class="t-pin" x="430" y="114">VIN</text>
         <text class="t-pin" x="430" y="154">GND</text>
-        <text class="t-pin" x="430" y="194">5V</text>
+        <text class="t-pin" x="430" y="194">GND</text>
+        <text class="t-pin" x="430" y="234">5V</text>
         <text class="t-pin" x="430" y="474">A4 (SDA)</text>
         <text class="t-pin" x="430" y="514">A5 (SCL)</text>
         <text class="t-pin" x="600" y="104" text-anchor="end">D2</text>
@@ -435,14 +430,18 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
         <text class="t-pin" x="600" y="294" text-anchor="end">D6</text>
         <text class="t-pin" x="600" y="324" text-anchor="end">D8</text>
         <text class="t-pin" x="600" y="354" text-anchor="end">D9</text>
+        <text class="t-pin" x="600" y="389" text-anchor="end">GND</text>
         <text class="t-pin" x="600" y="459" text-anchor="end">D7</text>
+        <text class="t-pin" x="600" y="499" text-anchor="end">5V ICSP</text>
+        <text class="t-pin" x="600" y="539" text-anchor="end">GND ICSP</text>
         <text class="t-pin" x="600" y="629" text-anchor="end">D10</text>
-        <circle class="pin" cx="420" cy="110" r="4"/><circle class="pin" cx="420" cy="150" r="4"/><circle class="pin" cx="420" cy="190" r="4"/>
+        <circle class="pin" cx="420" cy="110" r="4"/><circle class="pin" cx="420" cy="150" r="4"/><circle class="pin" cx="420" cy="190" r="4"/><circle class="pin" cx="420" cy="230" r="4"/>
         <circle class="pin" cx="420" cy="470" r="4"/><circle class="pin" cx="420" cy="510" r="4"/>
         <circle class="pin" cx="610" cy="100" r="4"/>
         <circle class="pin" cx="610" cy="200" r="4"/><circle class="pin" cx="610" cy="230" r="4"/><circle class="pin" cx="610" cy="260" r="4"/>
         <circle class="pin" cx="610" cy="290" r="4"/><circle class="pin" cx="610" cy="320" r="4"/><circle class="pin" cx="610" cy="350" r="4"/>
-        <circle class="pin" cx="610" cy="455" r="4"/><circle class="pin" cx="610" cy="625" r="4"/>
+        <circle class="pin" cx="610" cy="385" r="4"/><circle class="pin" cx="610" cy="455" r="4"/><circle class="pin" cx="610" cy="495" r="4"/>
+        <circle class="pin" cx="610" cy="535" r="4"/><circle class="pin" cx="610" cy="625" r="4"/>
 
         <!-- sensor -->
         <rect class="blk" x="800" y="40" width="200" height="110" rx="8"/>
@@ -528,17 +527,17 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
       <table>
         <thead><tr><th>Pieza</th><th>Pin de la pieza</th><th>Se conecta a</th></tr></thead>
         <tbody>
+          <tr><td>Adaptador 12 V</td><td><code>+ · −</code> (mídelos)</td><td>tornillos <code>IN+ · IN−</code> del convertidor</td></tr>
+          <tr><td>Convertidor (salida, 7,5 V)</td><td><code>OUT+ · OUT−</code></td><td><code>VIN · GND</code> del Arduino</td></tr>
           <tr><td>Pantalla LCD I2C</td><td><code>GND · VCC · SDA · SCL</code></td><td><code>GND · 5V · A4 · A5</code> del Arduino</td></tr>
           <tr><td>Teclado: PARAR · OK · SUBIR · BAJAR</td><td>una pata de cada botón</td><td><code>D3 · D4 · D5 · D6</code></td></tr>
           <tr><td>Teclado: CONTAR · ENTREGAR</td><td>una pata de cada botón</td><td><code>D8 · D9</code></td></tr>
-          <tr><td>Teclado: los 6 botones</td><td>la otra pata, unidas en cadena con un solo cable</td><td><code>GND</code></td></tr>
-          <tr><td>Sensor del hopper</td><td><code>SEÑAL · GND · V+</code></td><td><code>D2 · GND</code> · 5 V o 12 V (*)</td></tr>
-          <tr><td>Relé (lado Arduino)</td><td><code>VCC · GND · IN</code></td><td><code>5V · GND · D7</code></td></tr>
-          <tr><td>Relé (lado 110 V)</td><td><code>COM · NO</code></td><td>cable que viene del interruptor · cable que sigue al motor</td></tr>
+          <tr><td>Teclado: los 6 botones</td><td>la otra pata, unidas en cadena con un solo cable</td><td>el <code>GND</code> que está junto al pin 13</td></tr>
+          <tr><td>Relé (lado Arduino)</td><td><code>VCC · GND · IN</code></td><td><code>5V</code> y <code>GND</code> del conector ICSP · <code>D7</code></td></tr>
+          <tr><td>Sensor del hopper</td><td><code>SEÑAL · GND · V+</code></td><td><code>D2</code> · tornillo <code>IN−</code> del convertidor · <code>IN+</code> del convertidor o 5V del ICSP (*)</td></tr>
+          <tr><td>Relé (lado 110 V)</td><td><code>COM · NO</code></td><td>hilo que viene del interruptor · hilo que sigue al motor</td></tr>
           <tr><td>Cable del motor (110 V)</td><td>el otro de sus dos hilos</td><td>sigue entero, directo al enchufe</td></tr>
-          <tr><td>Adaptador 12 V</td><td><code>+ · −</code></td><td><code>IN+ · IN−</code> del convertidor</td></tr>
-          <tr><td>Convertidor (salida, 7,5 V)</td><td><code>OUT+ · OUT−</code></td><td><code>VIN · GND</code></td></tr>
-          <tr><td>Opcional: buzzer</td><td><code>+ · −</code></td><td><code>D10 · GND</code></td></tr>
+          <tr><td>Opcional: buzzer</td><td><code>+ · −</code></td><td><code>D10</code> · a la cadena de GND del teclado</td></tr>
         </tbody>
       </table>
     </div>
@@ -547,8 +546,11 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
       <li><strong>El motor es de 110 V. NO le pongas el diodo 1N4007</strong> que salía en la versión anterior: en corriente alterna hace un corto. El relé corta solo <em>uno</em> de los dos hilos del cable del motor; el otro sigue entero. Trabaja siempre con el enchufe desconectado.</li>
       <li><strong>Aísla los tornillos COM y NO del relé</strong> (termoencogible o cinta) y amarra los cables de 110 V lejos de los del Arduino. Que el relé diga 10A 250VAC encima.</li>
       <li><strong>Si el Arduino se reinicia o la pantalla muestra letras raras cuando el motor para:</strong> pon un snubber RC (100 Ω + 100 nF X2 en serie) entre COM y NO, o cambia el relé por uno de estado sólido (SSR). El programa igual redibuja la pantalla cada 5 s.</li>
-      <li><strong>Ajusta el convertidor antes de conectarlo al Arduino.</strong> Conecta solo el adaptador, gira el tornillito azul hasta que el display marque 7,5 y después sí conectas VIN.</li>
-      <li><strong>* Sensor:</strong> el conector de 4 pines no trae marcas. Identifica V+, GND y SEÑAL con el multímetro (pasos en el README). Si la señal sale con más de 5 V, pon un divisor (10 kΩ de la señal a D2 y 4,7 kΩ de D2 a GND) y cambia <code>SENSOR_PULLUP</code> a 0.</li>
+      <li><strong>Conector ICSP:</strong> son los 6 pines machos al lado del chip grande. En una de sus columnas está <code>5V</code> en un extremo, <code>MOSI</code> en el medio y <code>GND</code> en el otro extremo. Compruébalo con el multímetro (USB conectado: punta roja en 5V y negra en GND debe marcar +5 V). No conectes nada al pin <code>RESET</code>.</li>
+      <li><strong>El adaptador DVE no va al jack del Arduino.</strong> Es de transformador y sin carga da 15–17 V: más de lo que aguanta el regulador del Arduino genérico. Va a los tornillos IN del convertidor. Mide con el multímetro cuál de sus dos hilos es el +.</li>
+      <li><strong>Ajusta el convertidor antes de conectarlo al Arduino.</strong> Conecta solo el adaptador, gira el tornillito azul hasta que el display marque 7,5 (si muestra la entrada, el botoncito lo cambia a la salida) y después sí conectas VIN.</li>
+      <li><strong>El motor vibra:</strong> cuando todo funcione, pega los conectores dupont con una gota de silicona caliente para que no se suelten.</li>
+      <li><strong>* Sensor:</strong> el conector de 4 pines no trae marcas. Identifica V+, GND y SEÑAL con el multímetro (pasos en el README). Si funciona con 12 V, su V+ va al tornillo IN+ del convertidor; si funciona con 5 V, empálmalo (soldado) con el cable de VCC del relé que va al 5V del ICSP. Si la señal sale con más de 5 V, pon un divisor (10 kΩ de la señal a D2 y 4,7 kΩ de D2 a GND) y cambia <code>SENSOR_PULLUP</code> a 0.</li>
     </ul>
   </section>
 
@@ -609,9 +611,9 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
           <tr><td>Piso</td><td class="num">1</td><td class="num">30 × 26</td><td></td></tr>
           <tr><td>Tapa</td><td class="num">1</td><td class="num">30 × 26</td><td>Hueco redondo de Ø 15 para la tolva</td></tr>
           <tr><td>Laterales</td><td class="num">2</td><td class="num">35,6 × 26</td><td>El izquierdo conviene hacerlo puerta con bisagras: por ahí se llega a la electrónica</td></tr>
-          <tr><td>Placa de la electrónica</td><td class="num">1</td><td class="num">18 × 11,5</td><td>Vertical sobre la repisa, a la izquierda del hopper. Ahí van Arduino, relé, convertidor y protoboard mirando a la puerta</td></tr>
+          <tr><td>Placa de la electrónica</td><td class="num">1</td><td class="num">18 × 11,5</td><td>Vertical sobre la repisa, a la izquierda del hopper. Ahí van Arduino, relé y convertidor mirando a la puerta</td></tr>
           <tr><td>Frente</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Ventana de 7,2 × 2,6 para la LCD centrada arriba (a 32 cm del piso). Seis huecos para los botones en dos filas de 3, a 9 cm entre centros: fila de arriba a 26,2 cm y de abajo a 19,6 cm del piso (mide la rosca de tus botones: suele ser de 28 o 33 mm). Boca del cajón de 22 × 9 abajo</td></tr>
-          <tr><td>Trasera</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Hueco de 1,8 × 1,6 frente al USB del Arduino, hueco para el jack del adaptador 12 V, hueco rectangular para el interruptor (mide el tuyo; los pequeños son de 1,3 × 1,9) y un pasacable para el cable de 110 V</td></tr>
+          <tr><td>Trasera</td><td class="num">1</td><td class="num">27,6 × 35,6</td><td>Hueco de 1,8 × 1,6 frente al USB del Arduino, hueco para el cable del adaptador 12 V, hueco rectangular para el interruptor (mide el tuyo; los pequeños como el tuyo son de 1,3 × 1,9) y un pasacable para el cable de 110 V</td></tr>
           <tr><td>Repisa</td><td class="num">1</td><td class="num">27,6 × 17,6</td><td>A 12 cm del piso, pegada atrás. Deja 6 cm libres adelante para que caigan las monedas</td></tr>
           <tr><td>Cajón</td><td class="num">1</td><td class="num">21 × 19 × 8,5</td><td>Frente de 21,6 × 8,6 con manija</td></tr>
           <tr><td>Rampa</td><td class="num">1</td><td class="num">4 × 16</td><td>Lámina de aluminio o PVC doblada en U, de la salida del hopper al hueco de la repisa</td></tr>
@@ -811,7 +813,6 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     darkGrey: std(0x3a3f44, 0.5, 0.4),
     white: std(0xf1f1ee, 0.5, 0),
     blueCap: std(0x1f50d6, 0.3, 0.05),
-    breadboard: std(0xeeeeea, 0.7, 0),
     beige: std(0xd9c39a, 0.6, 0),
     acrylic: new THREE.MeshStandardMaterial({ color: 0xcfe3ee, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }),
     psu: std(0x2b2f33, 0.6, 0.2),
@@ -1082,13 +1083,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   var ardTxt = textPlane('UNO', 1.6, 0.6, { color: 'rgba(255,255,255,0.85)', font: '"IBM Plex Mono", monospace' });
   ardTxt.position.set(1.8, 0.6, 0.17); ard.add(ardTxt);
 
-  var bb = board(8.2, 5.5, null, 18.6, 1.6);
-  box(8.2, 5.5, 0.85, M.breadboard, 0, 0, 0.43, bb);
-  box(8.0, 0.08, 0.02, M.red, 0, 2.35, 0.87, bb);
-  box(8.0, 0.08, 0.02, M.relayBlue, 0, 2.05, 0.87, bb);
-  box(8.0, 0.08, 0.02, M.red, 0, -2.05, 0.87, bb);
-  box(8.0, 0.08, 0.02, M.relayBlue, 0, -2.35, 0.87, bb);
-  box(8.0, 0.3, 0.03, std(0xd8d8d2, 0.7), 0, 0, 0.86, bb);
+  box(0.55, 0.8, 0.85, M.black, 3.05, -0.05, 0.58, ard);                   // conector ICSP (2x3)
 
   var rel = board(5.0, 2.6, M.pcbBlue, 24.0, -8.0);
   box(1.9, 1.55, 1.5, M.relayBlue, -0.4, 0, 0.91, rel);
@@ -1125,23 +1120,13 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   var HDR_BOT = { V5: -0.18, GND: 0.07, GND2: 0.33, VIN: 0.58, A4: 2.0, A5: 2.26 };
   function pinTop(n) { return onBoard(ard, HDR_TOP[n], 2.4, 1.0); }
   function pinBot(n) { return onBoard(ard, HDR_BOT[n], -2.4, 1.0); }
-  function railTop(x, plus) { return onBoard(bb, x, plus ? 2.35 : 2.05, 0.9); }   // rieles + y - de la protoboard
+  function icsp(gnd) { return onBoard(ard, 3.2, gnd ? -0.32 : 0.22, 1.0); }      // 5V y GND del conector ICSP
 
-  // Arduino 5V y GND -> rieles de abajo de la protoboard, y puentes a los de arriba
-  [[pinBot('V5'), onBoard(bb, -3.6, -2.05, 0.9), 0xd23f3f], [pinBot('GND'), onBoard(bb, -3.3, -2.35, 0.9), 0x222222]].forEach(function (w) {
-    wire([w[0], V(w[0].x - 0.8, w[0].y - 1.0, w[0].z + 0.5), V(w[1].x - 0.8, w[1].y - 0.9, w[1].z - 0.5), w[1]], w[2]);
-  });
-  [[-2.05, 2.35, 3.7, 0xd23f3f], [-2.35, 2.05, 3.4, 0x222222]].forEach(function (j) {
-    var a = onBoard(bb, j[2], j[0], 0.9), b = onBoard(bb, j[2], j[1], 0.9);
-    wire([a, a.clone().lerp(b, 0.5).add(V(-0.7, 0, 0)), b], j[3]);
-  });
-
-  // LCD -> A4, A5 y rieles de la protoboard (bajan pegados a la pared izquierda)
+  // LCD -> GND, 5V, A4, A5 del Arduino (bajan pegados a la pared izquierda)
   var lcdBack = V(LCD.x, LCD.y - 0.95, D / 2 - T - 1.3);
-  [[0xd23f3f, railTop(-2.0, true)], [0x222222, railTop(-1.6, false)], [0x2e6fd8, pinBot('A4')], [0x23925a, pinBot('A5')]].forEach(function (w, i) {
+  [[0x222222, pinBot('GND2')], [0xd23f3f, pinBot('V5')], [0x2e6fd8, pinBot('A4')], [0x23925a, pinBot('A5')]].forEach(function (w, i) {
     var s = lcdBack.clone().add(V(-1.2 + i * 0.5, 0, 0)), e = w[1];
-    var near = i < 2 ? V(e.x - 1, e.y + 1, e.z) : V(e.x - 0.8, e.y - 0.9, e.z + 0.5);
-    wire([s, V(s.x, 29.8, 10.9), V(-12.4, 29.6 + i * 0.16, 10.8), V(-13.15, 27, 6), V(-13.1, 20, -1), near, e], w[0]);
+    wire([s, V(s.x, 29.8, 10.9), V(-12.4, 29.6 + i * 0.16, 10.8), V(-13.15, 27, 6), V(-13.1, 20, -1), V(e.x - 0.8, e.y - 0.9, e.z + 0.5), e], w[0]);
   });
 
   // teclado: un cable por boton hasta su pin + una cadena de GND que une la otra pata de los 6
@@ -1167,25 +1152,27 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     wire(pts.concat(harness(yb, pinTop('GND'))), 0x222222);
   })();
 
-  // rele: IN <- D7 ; VCC y GND <- rieles de la protoboard
-  [[0xc08f00, pinTop(7)], [0xd23f3f, railTop(-3.6, true)], [0x222222, railTop(-3.2, false)]].forEach(function (w, i) {
+  // rele: IN <- D7 ; VCC y GND <- 5V y GND del conector ICSP
+  [[0xc08f00, pinTop(7)], [0xd23f3f, icsp(false)], [0x222222, icsp(true)]].forEach(function (w, i) {
     var s = onBoard(rel, -2.2, -0.3 + i * 0.3, 0.9), e = w[1];
     wire([s, V(s.x - 1.5, s.y - 1, s.z + 1), V(e.x - 1.5, e.y + 1.3, e.z), e], w[0]);
   });
-  // sensor: SEÑAL -> D2 ; GND y V+ -> protoboard (baja por detras del rele, lejos de los cables de 110 V)
+  // sensor: SEÑAL -> D2 ; GND y V+ -> tornillos IN- e IN+ del convertidor (version de 12 V)
+  // baja por detras del rele, lejos de los cables de 110 V
   var sens = hopper.localToWorld(V(9.8, 3.95, 1.9));
-  [[0x8a4fd1, pinTop(2)], [0x222222, railTop(-2.4, false)], [0xd23f3f, railTop(-2.8, true)]].forEach(function (w, i) {
-    var e = w[1];
+  [[0x8a4fd1, pinTop(2)], [0x222222, onBoard(conv, 2.6, -1.15, 0.95)], [0xd23f3f, onBoard(conv, 2.6, -0.65, 0.95)]].forEach(function (w, i) {
+    var e = w[1], toConv = i > 0;
     wire([sens.clone().add(V(0, 0, i * 0.25)), V(12, 30, -6 + i * 0.3), V(4, 35.2, -10.6), V(-6, 33.6, -11.2), V(-10.0, 30.6, -11.0),
-      V(-11.0, 26, -11.3 + i * 0.12), V(-11.0, 22.2 - i * 0.12, -10.8), V(-11.0, 22.0 - i * 0.12, -4.8), V(e.x - 1, e.y + 1.1, e.z), e], w[0]);
+      V(-11.0, 26, -11.3 + i * 0.12), V(-11.0, 22.2 - i * 0.12, -10.8), V(-11.0, 22.0 - i * 0.12, -4.8),
+      toConv ? V(e.x - 1, e.y - 0.7, e.z - 1.5) : V(e.x - 1, e.y + 1.1, e.z), e], w[0]);
   });
   // convertidor -> VIN, GND
   [[0xdb7f16, 0.25], [0x222222, -0.25]].forEach(function (w) {
     var s = onBoard(conv, -2.9, -0.9 + w[1], 0.9);
-    var e = pinBot(w[1] > 0 ? 'VIN' : 'GND2');
+    var e = pinBot(w[1] > 0 ? 'VIN' : 'GND');
     wire([s, V(s.x - 1.2, s.y - 2, s.z - 0.5), V(e.x - 1.2, e.y - 1, e.z + 1.5), e], w[0], 0.12);
   });
-  // jack del adaptador 12 V -> convertidor
+  // cable del adaptador 12 V (entra por el pasacable de atras) -> tornillos IN+ / IN- del convertidor
   var jackIn = V(JACK.x, JACK.y, -D / 2 + T + 0.4);
   [[0xd23f3f, 0.25], [0x222222, -0.25]].forEach(function (w) {
     var e = onBoard(conv, 2.8, -0.9 + w[1], 0.9);
@@ -1238,10 +1225,9 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     { n: 8, name: 'Arduino UNO', p: onBoard(ard, 0.5, 0.3, 1.8), inside: true },
     { n: 9, name: 'Relé', p: onBoard(rel, -0.4, 1.0, 2.0), inside: true },
     { n: 10, name: 'Convertidor', p: onBoard(conv, 0, 1.6, 1.4), inside: true },
-    { n: 11, name: 'Protoboard', p: onBoard(bb, 1.5, -1.2, 1.4), inside: true },
-    { n: 12, name: 'Adaptador 12 V', p: V(-13, 4.4, -26), inside: false },
-    { n: 13, name: 'USB al PC', p: V(-24, 3.5, -31), inside: false },
-    { n: 14, name: 'Interruptor 110 V', p: V(SW.x, SW.y + 2.2, -D / 2 - 0.6), inside: false }
+    { n: 11, name: 'Adaptador 12 V', p: V(-13, 4.4, -26), inside: false },
+    { n: 12, name: 'USB al PC', p: V(-24, 3.5, -31), inside: false },
+    { n: 13, name: 'Interruptor 110 V', p: V(SW.x, SW.y + 2.2, -D / 2 - 0.6), inside: false }
   ];
   tags.forEach(function (t) {
     var el = document.createElement('div');

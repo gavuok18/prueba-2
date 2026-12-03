@@ -13,9 +13,11 @@ una pantalla LCD 16×2 con I2C, un relé y un **teclado de 6 botones arcade**.
 > se le pusiera un diodo 1N4007 al motor: **NO lo pongas.** Ese diodo es solo para motores de corriente
 > continua; en 110 V hace un corto. Lee la sección [Motor de 110 V](#motor-de-110-v) antes de conectarlo.
 
-| Componentes | Motor del hopper (110 V) | Tarjeta del sensor |
-|---|---|---|
-| ![Componentes](docs/componentes.jpg) | ![Motor](docs/motor_hopper.jpg) | ![Sensor](docs/sensor_hopper.jpg) |
+| Componentes | Motor del hopper (110 V) | Tarjeta del sensor | Adaptador 12 V | Interruptor |
+|---|---|---|---|---|
+| ![Componentes](docs/componentes.jpg) | ![Motor](docs/motor_hopper.jpg) | ![Sensor](docs/sensor_hopper.jpg) | ![Adaptador](docs/adaptador.jpg) | ![Interruptor](docs/interruptor.jpg) |
+
+**Todo va con cables directos, sin protoboard.**
 
 ---
 
@@ -70,41 +72,63 @@ resistencias: el programa usa las resistencias internas del Arduino.
 
 ---
 
-## Conexiones
+## Conexiones (cables directos, sin protoboard)
 
 Hay dos partes que **no se tocan entre sí**:
 
 - **La electrónica** (5 V a 12 V): adaptador, convertidor, Arduino, LCD, teclado, sensor y la bobina del relé.
-  Todas sus tierras (**GND**) van unidas. Sin esa unión el Arduino no ve los pulsos del sensor.
 - **Los 110 V del motor**: enchufe, interruptor, contactos del relé y motor.
 
 El relé es el único puente entre las dos: su bobina la maneja el Arduino y sus contactos prenden el motor.
 
-| Pieza | Pin de la pieza | Se conecta a |
-|---|---|---|
-| Pantalla LCD I2C | GND · VCC · SDA · SCL | GND · 5V · **A4** · **A5** |
-| Botón PARAR · OK · SUBIR · BAJAR | una pata de cada uno | **D3** · **D4** · **D5** · **D6** |
-| Botón CONTAR · ENTREGAR | una pata de cada uno | **D8** · **D9** |
-| Los 6 botones | la otra pata, unidas en cadena | GND |
-| Sensor del hopper | SEÑAL · GND · V+ | **D2** · GND · 5 V o 12 V (ver [Sensor](#sensor-identificar-los-pines)) |
-| Relé (lado Arduino) | VCC · GND · IN | 5V · GND · **D7** |
-| Relé (lado 110 V) | COM · NO | hilo que viene del interruptor · hilo que sigue al motor |
-| Adaptador 12 V | + · − | IN+ · IN− del convertidor |
-| Convertidor DC-DC (salida 7,5 V) | OUT+ · OUT− | **VIN** · GND del Arduino |
-| Opcional: buzzer | + · − | **D10** · GND |
+Cada cable va directo de una pieza a otra. Como el Arduino solo tiene un pin de 5V y tres de GND en los
+conectores negros, también se usan:
+
+- **El conector ICSP:** los 6 pines machos al lado del chip grande. Tiene un 5V y un GND más.
+- **Los tornillos del convertidor:** en cada tornillo caben dos cables.
+
+### Pin por pin
+
+| Pin del Arduino | Cable directo a |
+|---|---|
+| **VIN** | OUT+ del convertidor |
+| **GND** (conector de abajo, junto a 5V) | OUT− del convertidor |
+| **GND** (el otro de abajo) | GND de la LCD |
+| **5V** | VCC de la LCD |
+| **A4** · **A5** | SDA · SCL de la LCD |
+| **5V del ICSP** | VCC del relé |
+| **GND del ICSP** | GND del relé |
+| **D7** | IN del relé |
+| **GND** (conector de arriba, junto al pin 13) | cadena de GND de los 6 botones |
+| **D3 · D4 · D5 · D6** | PARAR · OK · SUBIR · BAJAR |
+| **D8 · D9** | CONTAR · ENTREGAR |
+| **D2** | SEÑAL del sensor |
+| **D10** | + del buzzer (opcional; su − se suelda a la cadena de GND del teclado) |
+
+| Tornillo del convertidor | Cables |
+|---|---|
+| **IN+** | + del adaptador · V+ del sensor si funciona con 12 V |
+| **IN−** | − del adaptador · GND del sensor |
+| **OUT+ · OUT−** | VIN · GND del Arduino (ver tabla de arriba) |
+
+**El sensor**, según el voltaje que necesite (ver [Sensor](#sensor-identificar-los-pines)):
+
+- **Con 12 V:** su V+ va al tornillo IN+ del convertidor.
+- **Con 5 V:** su V+ se empalma con el cable de VCC del relé, y ese cable va al 5V del ICSP. Para
+  empalmar: pela las dos puntas, tuércelas juntas con la del cable que va al Arduino, suelda y cubre con
+  termoencogible.
 
 ```
 ELECTRÓNICA
-  Adaptador 12 V (+) ──► IN+  CONVERTIDOR  OUT+ (7,5 V) ──► VIN del Arduino
-  Adaptador 12 V (−) ──► IN−               OUT−         ──► GND del Arduino
+  Adaptador (+) ──► IN+ ┐                   ┌ OUT+ (7,5 V) ──► VIN
+  Adaptador (−) ──► IN− ┘   CONVERTIDOR     └ OUT−         ──► GND
+  Sensor V+ (12 V) ─► IN+     Sensor GND ─► IN−
 
-  A4  ──► SDA de la LCD           D2  ◄── SEÑAL del sensor del hopper
-  A5  ──► SCL de la LCD           D3  ◄── PARAR      D4 ◄── OK
-  5V  ──► VCC de LCD y relé       D5  ◄── SUBIR      D6 ◄── BAJAR
-  GND ──► GND de todo             D8  ◄── CONTAR     D9 ◄── ENTREGAR
-                                  D7  ──► IN del relé
-                                  D10 ──► buzzer (opcional)
-                                  (la otra pata de los 6 botones ──► GND)
+  LCD:  GND ─► GND    VCC ─► 5V    SDA ─► A4    SCL ─► A5
+  Relé: VCC ─► 5V del ICSP    GND ─► GND del ICSP    IN ─► D7
+  Sensor: SEÑAL ─► D2
+  Teclado: PARAR ─► D3   OK ─► D4   SUBIR ─► D5   BAJAR ─► D6   CONTAR ─► D8   ENTREGAR ─► D9
+           la otra pata de los 6, en cadena ─► GND (junto al pin 13)
 
 110 V  (trabaja SIEMPRE con el enchufe desconectado)
   ENCHUFE ══ hilo 1 ══► INTERRUPTOR ══► COM ┐
@@ -113,6 +137,57 @@ ELECTRÓNICA
      ║            ▲
      ╚═ hilo 2 ═══╝     (el hilo 2 no se corta)
 ```
+
+### El conector ICSP
+
+Son 6 pines machos (2 filas de 3) al lado del chip grande, en el borde contrario al USB:
+
+```
+  MISO  ● ●  5V
+  SCK   ● ●  MOSI
+  RESET ● ●  GND
+```
+
+El **5V** y el **GND** están en los dos extremos de la misma columna, con MOSI en el medio. Antes de
+conectar el relé, compruébalo con el multímetro. Con el USB conectado, pon la punta roja en el que crees
+que es 5V y la negra en el que crees que es GND:
+
+- Si marca **+5 V**, acertaste.
+- Si marca **−5 V**, están al revés.
+
+No conectes nada al pin **RESET**: eso reinicia el Arduino.
+
+### Cables
+
+- Los conectores negros del Arduino son **hembra**: ahí entra la punta macho de los dupont.
+- La LCD, el ICSP y los pines del relé son **machos**: ahí va la punta hembra.
+- Para pasar de uno a otro usa dupont **macho-hembra**, o **hembra-hembra** para el ICSP.
+- Al convertidor y a los contactos del relé el cable va pelado, apretado con el tornillo.
+- El motor vibra: cuando todo funcione, pega los dupont con una gota de **silicona caliente** para que no
+  se suelten.
+
+### Tu adaptador de 12 V (DVE DV-1280-3)
+
+Es un adaptador de transformador: 12 V y 1 A, positivo al centro. Alcanza de sobra, porque toda la
+electrónica gasta unos 0,25 A.
+
+- **No lo conectes al jack redondo del Arduino.** Sin carga estos adaptadores marcan 15 a 17 V, y el
+  regulador de los Arduino genéricos aguanta hasta unos 15 V. Por eso pasa por el convertidor, que sí
+  aguanta.
+- Para conectarlo:
+  1. Corta el plug redondo.
+  2. Pasa el cable por el hueco de atrás y hazle un nudo por dentro, para que un jalón no lo suelte.
+  3. Separa los dos hilos.
+  4. Con el adaptador enchufado y el multímetro en voltaje DC, toca un hilo con la punta roja y el otro
+     con la negra. Si marca **positivo**, el de la punta roja es el **+**. Ese va a **IN+** y el otro a
+     **IN−**.
+
+### Tu interruptor
+
+El de balancín O/I va en la tapa de atrás, en el **hilo 1** del cable del motor, antes del relé. Al lado
+debe decir **6A 250V** o **10A 125V**; cualquiera de los dos sirve para este motor. Sus patas deben ir
+soldadas y cubiertas con termoencogible, como ya las tienes. El hueco para ese tamaño es de unos
+13 × 19 mm: mídelo antes de cortar.
 
 ---
 
@@ -134,8 +209,8 @@ con enchufe. El relé lo prende y lo apaga cortando **uno** de los dos hilos de 
 **Cuidados:**
 
 - **No pongas el diodo 1N4007.** Es solo para motores de corriente continua.
-- Atornilla el módulo del relé a la madera con separadores; no lo pongas sobre la protoboard ni lo toques
-  mientras esté enchufado: los tornillos de 110 V quedan a pocos milímetros de los pines del Arduino.
+- Atornilla el módulo del relé a la madera con separadores y no lo toques mientras esté enchufado: los
+  tornillos de 110 V quedan a pocos milímetros de los pines del lado del Arduino.
 - Lleva los cables de 110 V por un lado del gabinete y los del Arduino por el otro.
 - El interruptor de atrás apaga el motor aunque el Arduino se quede pegado.
 - Si el Arduino se reinicia o la pantalla muestra letras raras cuando el motor arranca o para, pon un
@@ -194,8 +269,9 @@ GND a GND y la salida digital a D2. El programa funciona igual.
 
 ### 3. Probar teclado, relé y sensor (sin 110 V todavía)
 
-1. Conecta los 6 botones (cada uno a su pin y la cadena de GND), el relé (VCC, GND, IN→D7) y, si ya lo
-   identificaste, el sensor (SEÑAL→D2, GND, V+). **El motor sigue desenchufado y sin conectar al relé.**
+1. Conecta los 6 botones (cada uno a su pin y la cadena de GND al GND junto al pin 13), el relé (VCC y
+   GND al ICSP, IN→D7) y, si ya lo identificaste, el sensor (SEÑAL→D2). **El motor sigue desenchufado y
+   sin conectar al relé.** Por ahora todo se alimenta del USB.
 2. Abre `pruebas/prueba_hardware/prueba_hardware.ino`. Si tu LCD salió en `0x3F`, cámbialo en
    `LCD_DIRECCION`. Súbelo.
 3. Pulsa cada botón: la pantalla debe mostrar **su** nombre (`Btn:CONTAR`, `Btn:OK`...). Si sale otro,
@@ -208,12 +284,16 @@ GND a GND y la salida digital a D2. El programa funciona igual.
 
 ### 4. Conectar la alimentación y el motor
 
-1. Ajusta el convertidor **antes** de conectarlo al Arduino: conecta solo el adaptador a IN+ / IN−, gira el
-   tornillito del potenciómetro azul hasta que el display marque **7.5** y después conecta OUT+ → VIN y
-   OUT− → GND.
-2. Con el motor **desenchufado**, haz el corte del cable y conéctalo al relé y al interruptor como dice
+1. Prepara el cable del adaptador e identifica su + (ver [Tu adaptador](#tu-adaptador-de-12-v-dve-dv-1280-3)).
+2. Ajusta el convertidor **antes** de conectarlo al Arduino:
+   1. Conecta solo el adaptador a IN+ / IN−.
+   2. Gira el tornillito del potenciómetro azul hasta que el display marque **7.5**. Si el display muestra
+      el voltaje de entrada, el botoncito del módulo lo cambia a la salida.
+   3. Ya ajustado, conecta OUT+ → VIN y OUT− → GND.
+3. Si el sensor es de 12 V, conecta su V+ y su GND a los tornillos IN+ e IN− del convertidor.
+4. Con el motor **desenchufado**, haz el corte del cable y conéctalo al relé y al interruptor como dice
    [Motor de 110 V](#motor-de-110-v).
-3. Revisa que no haya cobre a la vista, enchufa el motor, prende el interruptor y, con `prueba_hardware`
+5. Revisa que no haya cobre a la vista, enchufa el motor, prende el interruptor y, con `prueba_hardware`
    todavía cargado, pulsa **OK**: el motor arranca y las monedas salen contándose. Debe contar **un pulso
    por moneda**. Si cuenta dos, sube `ANTIRREBOTE_SENSOR_US` en el programa principal.
 
@@ -283,6 +363,8 @@ Todos están al principio de `contador_monedas.ino`:
 | Problema | Qué revisar |
 |---|---|
 | La LCD prende pero no se ven letras | Contraste (tornillito de atrás) y `LCD_DIRECCION` |
+| El relé no suena / el Arduino se apaga al conectarlo | 5V y GND del ICSP al revés: mídelos con el multímetro |
+| Algo falla a ratos con el motor andando | Un dupont flojo por la vibración: revísalos y pégalos con silicona caliente |
 | Un botón hace lo de otro | Cables cruzados: mira qué nombre sale en `prueba_hardware` |
 | Un botón no hace nada | Que su otra pata llegue a la cadena de GND; en microswitch de 3 patas, usar COM y NO |
 | No cuenta nada | GND común entre sensor y Arduino; pines del sensor bien identificados; probar `RISING` |

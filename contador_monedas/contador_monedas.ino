@@ -32,10 +32,13 @@
  *  Tambien se maneja desde el computador (Monitor Serie a 9600 baudios).
  *  Escribe ? y Enter para ver los comandos. Ejemplo:  E500 20000
  *
- *  CONEXIONES (ver README.md)
+ *  CONEXIONES (cables directos, sin protoboard; ver README.md)
  *     LCD I2C  SDA -> A4   SCL -> A5   VCC -> 5V   GND -> GND
- *     Rele     IN  -> D7   VCC -> 5V   GND -> GND   (sus contactos cortan el motor de 110 V)
- *     Sensor de monedas del hopper -> D2
+ *     Rele     IN  -> D7   VCC -> 5V del ICSP   GND -> GND del ICSP
+ *              (sus contactos cortan el motor de 110 V)
+ *     Teclado  la otra pata de los 6 botones -> GND junto al pin 13
+ *     Sensor de monedas del hopper -> D2 (V+ y GND a los tornillos IN del convertidor)
+ *     Convertidor OUT+ -> VIN   OUT- -> GND   (el adaptador DVE va a sus tornillos IN)
  *     Buzzer (opcional) -> D10
  *
  *  LIBRERIA NECESARIA: "LiquidCrystal I2C" de Frank de Brabander
