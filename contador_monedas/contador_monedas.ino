@@ -84,6 +84,24 @@ const byte PIN_BUZZER   = 10;  // opcional
 const unsigned int DENOM[4] = {100, 200, 500, 1000};
 
 // =====================================================================
+//  TIPOS (van aqui arriba, antes de cualquier funcion: el IDE de Arduino
+//  agrega las declaraciones de las funciones antes de la primera y
+//  necesita conocer estos tipos ahi)
+// =====================================================================
+enum Tecla : byte { T_NADA, T_PARAR, T_OK, T_SUBIR, T_BAJAR, T_CONTAR, T_ENTREGAR };
+
+struct Pulsacion {
+  Tecla tecla;
+  bool rapida;         // SUBIR/BAJAR mantenido mas de 2 s
+};
+
+enum Estado : byte {
+  E_MENU, E_MONEDA, E_MONTO, E_LISTO, E_CONTANDO, E_ENTREGANDO,
+  E_ASENTANDO, E_RES_CONTEO, E_RES_ENTREGA, E_TOTALES, E_PRUEBA, E_BORRAR
+};
+enum Modo : byte { M_CONTAR, M_ENTREGAR };
+
+// =====================================================================
 //  TOTALES GUARDADOS EN EEPROM
 // =====================================================================
 struct Totales {
@@ -150,8 +168,6 @@ void reiniciarPulsos(unsigned long objetivo) {
 // =====================================================================
 //  TECLADO
 // =====================================================================
-enum Tecla : byte { T_NADA, T_PARAR, T_OK, T_SUBIR, T_BAJAR, T_CONTAR, T_ENTREGAR };
-
 struct Boton {
   byte pin;
   Tecla tecla;
@@ -172,11 +188,6 @@ Boton botones[N_BOTONES] = {
   {PIN_BAJAR,    T_BAJAR,    true,  false, false, false, 0, 0, 0},
   {PIN_CONTAR,   T_CONTAR,   false, false, false, false, 0, 0, 0},
   {PIN_ENTREGAR, T_ENTREGAR, false, false, false, false, 0, 0, 0},
-};
-
-struct Pulsacion {
-  Tecla tecla;
-  bool rapida;         // SUBIR/BAJAR mantenido mas de 2 s
 };
 
 void iniciarTeclado() {
@@ -226,12 +237,6 @@ void ignorarTeclasPresionadas() {
 // =====================================================================
 //  ESTADOS
 // =====================================================================
-enum Estado : byte {
-  E_MENU, E_MONEDA, E_MONTO, E_LISTO, E_CONTANDO, E_ENTREGANDO,
-  E_ASENTANDO, E_RES_CONTEO, E_RES_ENTREGA, E_TOTALES, E_PRUEBA, E_BORRAR
-};
-enum Modo : byte { M_CONTAR, M_ENTREGAR };
-
 const byte N_MENU = 5;
 const char *const MENU_TXT[N_MENU] = {
   "1.Contar monedas", "2.Entregar monto", "3.Ver totales", "4.Prueba hopper", "5.Borrar totales"

@@ -257,7 +257,9 @@ GND a GND y la salida digital a D2. El programa funciona igual.
    elige el que aparece al conectar (COM3, COM4... en Windows).
 4. Instala la librería de la pantalla: **Herramientas → Administrar bibliotecas**, busca
    `LiquidCrystal I2C` y elige la de **Frank de Brabander**.
-5. Descarga esta carpeta del repositorio (botón verde **Code → Download ZIP**) y descomprímela.
+5. Descarga el proyecto: en <https://github.com/gavuok18/prueba-2> botón verde **Code → Download ZIP**
+   y descomprímelo. Abre cada `.ino` desde su carpeta (el IDE exige que la carpeta y el archivo se
+   llamen igual, y ya vienen así).
 
 ### 2. Probar la pantalla
 
@@ -302,7 +304,9 @@ GND a GND y la salida digital a D2. El programa funciona igual.
 1. Abre `contador_monedas/contador_monedas.ino`.
 2. Arriba, en **CONFIGURACIÓN**, pon lo que encontraste en las pruebas: `LCD_DIRECCION`,
    `RELE_ACTIVO_BAJO`, `FLANCO_SENSOR` y `SENSOR_PULLUP`.
-3. Súbelo. En la pantalla sale `CONTADOR MONEDAS` y luego el menú.
+3. Súbelo. Al compilar, abajo debe decir algo parecido a *“El sketch usa 18168 bytes (56%)… Las variables
+   globales usan 1393 bytes (68%)”* (puede variar unos bytes según la versión) y luego *“Subido”*.
+   En la pantalla sale `CONTADOR MONEDAS` y luego el menú.
 4. Entra a **4.Prueba hopper** (▼ hasta esa opción y OK): **OK** prende o apaga el motor y la pantalla
    cuenta los pulsos. Echa 10 monedas y verifica que diga 10. **PARAR** sale.
 
@@ -362,6 +366,9 @@ Todos están al principio de `contador_monedas.ino`:
 
 | Problema | Qué revisar |
 |---|---|
+| No aparece ningún puerto en **Herramientas → Puerto** | Instalar el driver CH340; probar otro cable USB (algunos solo cargan, no pasan datos) |
+| `LiquidCrystal_I2C.h: No such file or directory` | Falta la librería **LiquidCrystal I2C** de Frank de Brabander (paso 1.4) |
+| `avrdude: stk500_recv(): programmer is not responding` | Puerto o placa equivocados, o el Monitor Serie de otro programa tiene el puerto ocupado; desconecta lo que esté en D0/D1 |
 | La LCD prende pero no se ven letras | Contraste (tornillito de atrás) y `LCD_DIRECCION` |
 | El relé no suena / el Arduino se apaga al conectarlo | 5V y GND del ICSP al revés: mídelos con el multímetro |
 | Algo falla a ratos con el motor andando | Un dupont flojo por la vibración: revísalos y pégalos con silicona caliente |
